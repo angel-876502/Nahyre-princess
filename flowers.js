@@ -4,8 +4,8 @@
  *
  * Sections
  *   1. Setup and helpers
- *   2. Flower heads: tulip, rose, hibiscus
- *   3. Leaves, stems, paper and ribbon
+ *   2. A tiny 3D engine, the three flowers, leaves and stems
+ *   3. Paper and ribbon
  *   4. The bouquet scene
  *   5. Animation loop and tap sparkles
  */
@@ -53,21 +53,6 @@
     ctx.closePath();
   }
 
-  // petal outline with a softly rippled rim (used by the rose)
-  function ruffledPetal(ctx, L, W, seed) {
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(-W * 0.9, -L * 0.1, -W * 1.15, -L * 0.75, -W * 0.62, -L * 0.96);
-    const n = 6;
-    for (let i = 0; i < n; i++) {
-      const x0 = -W * 0.62 + i * (1.24 * W / n), x1 = x0 + 1.24 * W / n;
-      const lift = Math.sin(Math.PI * (i + 0.5) / n), wob = Math.sin(seed * 3 + i * 1.9) * L * 0.012;
-      ctx.quadraticCurveTo((x0 + x1) / 2, -L * (0.99 + 0.07 * lift) + wob, x1, -L * (0.96 + 0.01 * Math.sin(i + seed)));
-    }
-    ctx.bezierCurveTo(W * 1.15, -L * 0.75, W * 0.9, -L * 0.1, 0, 0);
-    ctx.closePath();
-  }
-
   function heart(ctx, x, y, s) {
     ctx.beginPath();
     ctx.moveTo(x, y + s * 0.35);
@@ -76,292 +61,310 @@
     ctx.fill();
   }
 
-  /* ------------------------------------------------------------------ 2. Flower heads */
+  /* ------------------------------------------------------------------ 2. A tiny 3D engine */
+  // Every flower is built from curved surfaces ("sheets"): a grid of points with a colour,
+  // a surface direction and a little ambient shading. Each frame the points are lit, projected
+  // and the small quads are painted from far to near, like a real 3D renderer.
+  const sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+  const mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  const unit = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-  // TULIP: six petals (two hidden at the back), each with soft flame streaks
-  function tulipHead(ctx, cx, cy, L, t) {
-    const open = ease(clamp(t / 2.4, 0, 1));
-    const spread = lerp(0.10, 0.34, open) + (reduce ? 0 : 0.025 * Math.sin(t * 1.4));
-    const palette = [
-      [[170, 36, 92], [236, 110, 158], [250, 190, 214]],   // back
-      [[200, 50, 100], [255, 150, 180], [255, 226, 236]],  // sides
-      [[236, 86, 134], [255, 176, 200], [255, 236, 244]]   // front
-    ];
-    const petals = [
-      { a: -spread * 1.9, k: 0, s: 0.92, w: 0.52 }, { a: spread * 1.9, k: 0, s: 0.92, w: 0.52 },
-      { a: -spread, k: 1, s: 0.96, w: 0.56 }, { a: spread, k: 1, s: 0.96, w: 0.56 },
-      { a: 0, k: 2, s: 1.0, w: 0.62 }
-    ];
-    ctx.save();
-    ctx.translate(cx, cy + L * 0.5);
-    // tiny green cup where the petals meet the stem
-    ctx.fillStyle = 'rgb(86,140,66)';
-    ctx.beginPath(); ctx.ellipse(0, L * 0.02, L * 0.18, L * 0.08, 0, 0, TAU); ctx.fill();
-    for (let i = 0; i < 6; i++) {            // stamens peeking out between the petals
-      const a = (i - 2.5) * 0.14 * (0.6 + open), len = L * (0.50 + 0.04 * (i % 2));
-      ctx.strokeStyle = 'rgb(232,222,150)'; ctx.lineWidth = L * 0.025; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a) * len, -Math.cos(a) * len); ctx.stroke();
-      ctx.fillStyle = 'rgb(72,34,66)'; ctx.beginPath();
-      ctx.ellipse(Math.sin(a) * len, -Math.cos(a) * len, L * 0.03, L * 0.06, a, 0, TAU); ctx.fill();
+  // sheet(nu, nv, fn, material): fn(u in -1..1, v in 0..1, P) fills P.x/y/z, P.r/g/b, P.ao
+  function sheet(nu, nv, fn, mat) {
+    const n = nu * nv, pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), col = new Float32Array(n * 3), ao = new Float32Array(n);
+    const P = { x: 0, y: 0, z: 0, r: 200, g: 200, b: 200, ao: 1, nx: NaN, ny: 0, nz: 0 };
+    const own = new Uint8Array(n);
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const k = j * nu + i; P.ao = 1; P.nx = NaN;
+      fn(i / (nu - 1) * 2 - 1, j / (nv - 1), P);
+      pos[k * 3] = P.x; pos[k * 3 + 1] = P.y; pos[k * 3 + 2] = P.z;
+      col[k * 3] = P.r; col[k * 3 + 1] = P.g; col[k * 3 + 2] = P.b; ao[k] = P.ao;
+      if (!isNaN(P.nx)) { nrm[k * 3] = P.nx; nrm[k * 3 + 1] = P.ny; nrm[k * 3 + 2] = P.nz; own[k] = 1; }
     }
-    petals.forEach(p => {
-      ctx.save();
-      ctx.rotate(p.a);
-      const c = palette[p.k], Ls = L * p.s, Wd = L * p.w;
-      petalPath(ctx, Ls, Wd, 0.12);
-      ctx.fillStyle = grad(ctx, 0, 0, 0, -Ls, [[0, c[0]], [0.55, c[1]], [1, c[2]]]);
-      ctx.fill();
-      ctx.save();
-      ctx.clip();
-      for (let k = -3; k <= 3; k++) {          // flame streaks
-        ctx.strokeStyle = `rgba(196,40,104,${0.20 - Math.abs(k) * 0.02})`;
-        ctx.lineWidth = Wd * 0.05;
-        ctx.beginPath();
-        ctx.moveTo(k * Wd * 0.18, -Ls * 0.04);
-        ctx.quadraticCurveTo(k * Wd * 0.34, -Ls * 0.5, k * Wd * 0.14, -Ls * 0.97);
-        ctx.stroke();
-      }
-      for (let k = -10; k <= 10; k++) {         // fine fibrous veins
-        ctx.strokeStyle = `rgba(150,30,90,${0.07 + 0.05 * ((k + 10) % 3)})`; ctx.lineWidth = 0.7;
-        ctx.beginPath(); ctx.moveTo(k * Wd * 0.05, -Ls * 0.02);
-        ctx.quadraticCurveTo(k * Wd * 0.13, -Ls * 0.5, k * Wd * 0.055, -Ls * 0.98); ctx.stroke();
-      }
-      ctx.strokeStyle = 'rgba(150,20,80,.20)'; ctx.lineWidth = Wd * 0.16;   // soft inner glow along the rim
-      petalPath(ctx, Ls, Wd, 0.12); ctx.stroke();
-      const tipGlow = ctx.createLinearGradient(0, -Ls, 0, -Ls * 0.62);        // translucent tip
-      tipGlow.addColorStop(0, 'rgba(255,255,255,.38)'); tipGlow.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = tipGlow; ctx.fillRect(-Wd * 1.3, -Ls * 1.1, Wd * 2.6, Ls * 0.5);
-      const baseShade = ctx.createLinearGradient(0, 0, 0, -Ls * 0.3);          // shadow where petals meet
-      baseShade.addColorStop(0, 'rgba(90,10,50,.35)'); baseShade.addColorStop(1, 'rgba(90,10,50,0)');
-      ctx.fillStyle = baseShade; ctx.fillRect(-Wd * 1.3, -Ls * 0.32, Wd * 2.6, Ls * 0.34);
-      const shade = ctx.createLinearGradient(-Wd, 0, Wd, 0);   // soft shading on the sides
-      shade.addColorStop(0, 'rgba(120,10,60,.22)');
-      shade.addColorStop(0.35, 'rgba(120,10,60,0)');
-      shade.addColorStop(0.7, 'rgba(255,255,255,.10)');
-      shade.addColorStop(1, 'rgba(120,10,60,.18)');
-      ctx.fillStyle = shade; ctx.fillRect(-Wd * 1.3, -Ls * 1.1, Wd * 2.6, Ls * 1.2);
-      ctx.restore();
-      const grain = seeded(p.k * 7 + Math.round(p.a * 50) + 3);                  // pigment speckle
-      ctx.save(); petalPath(ctx, Ls, Wd, 0.12); ctx.clip();
-      for (let g = 0; g < 46; g++) { ctx.fillStyle = `rgba(170,30,90,${0.05 + 0.06 * grain()})`; ctx.beginPath(); ctx.arc((grain() - 0.5) * Wd * 1.5, -Ls * (0.1 + 0.85 * grain()), Wd * 0.012 + grain() * Wd * 0.012, 0, TAU); ctx.fill(); }
-      ctx.restore();
-      ctx.save(); ctx.scale(0.955, 0.97); ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 1.1;   // lit inner rim
-      petalPath(ctx, Ls, Wd, 0.12); ctx.stroke(); ctx.restore();
-      if (p.k === 2) {                                                            // dew on the front petal
-        [[-0.18, 0.62, 0.05], [0.14, 0.44, 0.04], [0.02, 0.78, 0.035]].forEach(([dx, dy, ds]) => {
-          const rx = dx * Wd, ry = -dy * Ls, rr = ds * Wd * 1.6, g2 = ctx.createRadialGradient(rx - rr * 0.3, ry - rr * 0.35, 0, rx, ry, rr);
-          g2.addColorStop(0, 'rgba(255,255,255,.95)'); g2.addColorStop(0.6, 'rgba(255,225,236,.35)'); g2.addColorStop(1, 'rgba(140,20,80,.30)');
-          ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(rx, ry, rr, 0, TAU); ctx.fill();
-        });
-      }
-      ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(120,20,60,.38)';
-      petalPath(ctx, Ls, Wd, 0.12); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2;   // glossy highlight
-      ctx.beginPath(); ctx.moveTo(-Wd * 0.1, -Ls * 0.2);
-      ctx.quadraticCurveTo(-Wd * 0.35, -Ls * 0.55, -Wd * 0.12, -Ls * 0.9); ctx.stroke();
-      ctx.restore();
-    });
-    ctx.restore();
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const k = j * nu + i; if (own[k]) continue;
+      const a = (j * nu + Math.min(i + 1, nu - 1)) * 3, b = (j * nu + Math.max(i - 1, 0)) * 3;
+      const c = (Math.min(j + 1, nv - 1) * nu + i) * 3, d = (Math.max(j - 1, 0) * nu + i) * 3;
+      const nn = cross([pos[a] - pos[b], pos[a + 1] - pos[b + 1], pos[a + 2] - pos[b + 2]], [pos[c] - pos[d], pos[c + 1] - pos[d + 1], pos[c + 2] - pos[d + 2]]);
+      const u3 = unit(nn[0], nn[1], nn[2]); nrm[k * 3] = u3[0]; nrm[k * 3 + 1] = u3[1]; nrm[k * 3 + 2] = u3[2];
+    }
+    return { nu, nv, pos, nrm, col, ao, spec: mat.spec, trans: mat.trans, vx: new Float32Array(n), vy: new Float32Array(n), vz: new Float32Array(n), sr: new Float32Array(n * 3) };
   }
 
-  // ROSE: six rings of overlapping petals, a spiral heart and morning dew
-  function roseHead(ctx, cx, cy, R, t) {
-    const rings = [
-      { n: 9, r: 1.00, w: 0.60 }, { n: 8, r: 0.86, w: 0.57 }, { n: 7, r: 0.72, w: 0.53 },
-      { n: 6, r: 0.58, w: 0.50 }, { n: 5, r: 0.44, w: 0.47 }, { n: 4, r: 0.30, w: 0.44 }
-    ];
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(1, 0.94);
-    ctx.shadowColor = 'rgba(60,0,20,.35)'; ctx.shadowBlur = R * 0.12; ctx.shadowOffsetY = R * 0.05;
-    rings.forEach((rg, k) => {
-      const o = ease(clamp((t - 0.2 - k * 0.28) / 2.2, 0, 1));
-      const L = R * rg.r * lerp(0.45, 1, o), Wd = L * lerp(0.8, rg.w + 0.08, o), m = k / 5;
-      const base = [lerp(220, 140, m), lerp(40, 10, m), lerp(76, 44, m)];
-      for (let i = 0; i < rg.n; i++) {
-        ctx.save();
-        ctx.rotate(TAU * i / rg.n + k * 0.62);
-        ctx.translate(0, -R * rg.r * 0.12 * o);
-        ctx.rotate(Math.sin(i * 2.3 + k) * 0.05);
-        const tone = 0.92 + 0.16 * seeded(k * 31 + i)();                       // every petal a little different
-        const pc = base.map(v => v * tone);
-        ruffledPetal(ctx, L, Wd, i + k);
-        ctx.fillStyle = grad(ctx, 0, 0, 0, -L, [[0, pc.map(v => v * 0.35)], [0.5, pc], [1, pc.map((v, q) => Math.min(255, v + [34, 60, 62][q]))]]);
-        ctx.fill();
-        ctx.shadowColor = 'transparent';
-        ctx.save(); ctx.clip();
-        ctx.strokeStyle = 'rgba(60,0,24,.13)'; ctx.lineWidth = 0.8;               // fine veins
-        for (let v = -5; v <= 5; v++) { ctx.beginPath(); ctx.moveTo(0, -L * 0.05); ctx.quadraticCurveTo(v * Wd * 0.14, -L * 0.5, v * Wd * 0.2, -L * 0.95); ctx.stroke(); }
-        const tipT = ctx.createLinearGradient(0, -L, 0, -L * 0.8);                 // thin, translucent rim
-        tipT.addColorStop(0, 'rgba(255,200,215,.34)'); tipT.addColorStop(1, 'rgba(255,200,215,0)');
-        ctx.fillStyle = tipT; ctx.fillRect(-Wd * 1.3, -L * 1.2, Wd * 2.6, L * 0.4);
-        ctx.strokeStyle = 'rgba(40,0,16,.30)'; ctx.lineWidth = 1.6;                // crease where the petal folds
-        ctx.beginPath(); ctx.moveTo(-Wd * 0.55, -L * 0.2); ctx.quadraticCurveTo(0, -L * 0.28, Wd * 0.55, -L * 0.2); ctx.stroke();
-        const sheen = ctx.createRadialGradient(-Wd * 0.15, -L * 0.8, 0, -Wd * 0.15, -L * 0.8, L * 0.35);   // satin sheen
-        sheen.addColorStop(0, 'rgba(255,225,232,.30)'); sheen.addColorStop(1, 'rgba(255,225,232,0)');
-        ctx.fillStyle = sheen; ctx.fillRect(-Wd * 1.3, -L * 1.2, Wd * 2.6, L * 1.3);
-        const under = ctx.createLinearGradient(0, -L * 0.7, 0, -L * 0.3);          // shadow cast by the ring above
-        under.addColorStop(0, 'rgba(40,0,16,0)'); under.addColorStop(1, 'rgba(40,0,16,.20)');
-        ctx.fillStyle = under; ctx.fillRect(-Wd * 1.3, -L * 0.72, Wd * 2.6, L * 0.5);
-        ctx.restore();
-        ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(40,0,14,.45)'; ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,190,205,.45)'; ctx.lineWidth = 2;        // curled lip of the petal
-        ctx.beginPath(); ctx.moveTo(-Wd * 0.5, -L * 0.98); ctx.quadraticCurveTo(0, -L * 1.07, Wd * 0.5, -L * 0.98); ctx.stroke();
-        ctx.strokeStyle = 'rgba(40,0,14,.16)'; ctx.lineWidth = 1;            // center vein
-        ctx.beginPath(); ctx.moveTo(0, -L * 0.12); ctx.quadraticCurveTo(Wd * 0.12, -L * 0.55, 0, -L * 0.85); ctx.stroke();
-        ctx.restore();
-      }
-    });
-    ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = 'rgba(50,0,16,.5)'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';   // spiral heart
-    for (let a = 0; a < 3; a++) {
-      ctx.beginPath();
-      for (let q = 0; q <= 50; q++) {
-        const th = q / 50 * TAU * 1.4, r = th * R * 0.028;
-        const x = Math.cos(th + a * 2.1) * r, y = Math.sin(th + a * 2.1) * r;
-        q ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-      }
-      ctx.stroke();
-    }
-    const rnd = seeded(11);                                                     // dew drops
-    for (let i = 0; i < 13; i++) {
-      const a = rnd() * TAU, d = R * (0.35 + 0.58 * rnd()), x = Math.cos(a) * d, y = Math.sin(a) * d, s = R * (0.035 + 0.03 * rnd());
-      const g = ctx.createRadialGradient(x - s * 0.3, y - s * 0.35, 0, x, y, s);
-      g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.55, 'rgba(255,215,228,.35)'); g.addColorStop(1, 'rgba(120,10,50,.28)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s, 0, TAU); ctx.fill();
-    }
-    ctx.restore();
+  function blob(cx, cy, cz, rad, color, mat) {      // a small glossy ball (anthers, dew drops)
+    return sheet(9, 7, (u, v, P) => {
+      const a = (u + 1) / 2 * TAU, b = v * Math.PI, nx = Math.sin(b) * Math.cos(a), ny = Math.cos(b), nz = Math.sin(b) * Math.sin(a);
+      P.x = cx + rad * nx; P.y = cy + rad * ny; P.z = cz + rad * nz; P.nx = nx; P.ny = ny; P.nz = nz;
+      P.r = color[0]; P.g = color[1]; P.b = color[2];
+    }, mat);
   }
 
-  // HIBISCUS: five ruffled petals, dark star-shaped eye, long stamen column with pollen
-  function hibPetal(ctx, L, W, wave) {
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(-W * 0.5, -L * 0.15, -W * 1.25, -L * 0.55, -W * 1.0, -L * 0.88);
-    const n = 5;
+  function tube(path, radius, c0, c1, mat) {        // a round stem or filament along a list of points
+    const n = path.length;
+    return sheet(9, n, (u, v, P) => {
+      const f = v * (n - 1), i0 = Math.min(Math.floor(f), n - 2), t = f - i0, A = path[i0], B = path[i0 + 1];
+      const cx = lerp(A[0], B[0], t), cy = lerp(A[1], B[1], t), cz = lerp(A[2], B[2], t);
+      const tg = unit(B[0] - A[0], B[1] - A[1], B[2] - A[2]), side = unit(...cross(tg, [0.31, 0.22, 0.92])), up = cross(side, tg);
+      const a = (u + 1) / 2 * TAU, nx = side[0] * Math.cos(a) + up[0] * Math.sin(a), ny = side[1] * Math.cos(a) + up[1] * Math.sin(a), nz = side[2] * Math.cos(a) + up[2] * Math.sin(a);
+      const r = radius * (1 - 0.25 * v);
+      P.x = cx + nx * r; P.y = cy + ny * r; P.z = cz + nz * r; P.nx = nx; P.ny = ny; P.nz = nz;
+      const m = mixc(c0, c1, v); P.r = m[0] * (0.8 + 0.2 * Math.cos(a - 0.8)); P.g = m[1] * (0.8 + 0.2 * Math.cos(a - 0.8)); P.b = m[2] * (0.8 + 0.2 * Math.cos(a - 0.8));
+    }, mat);
+  }
+
+  function bezier3(p, n) {
+    const o = [];
     for (let i = 0; i < n; i++) {
-      const x0 = -W + i * (2 * W / n), x1 = x0 + 2 * W / n;
-      const rise = Math.sin(Math.PI * (i + 0.5) / n);
-      const top = -L * (0.90 + 0.14 * rise) + Math.sin(wave + i * 1.7) * L * 0.015;
-      ctx.quadraticCurveTo((x0 + x1) / 2, top - L * 0.06, x1, -L * (0.88 + 0.04 * Math.sin(Math.PI * (i + 1) / n)));
+      const t = i / (n - 1), q = 1 - t;
+      o.push([0, 1, 2].map(k => q * q * q * p[0][k] + 3 * q * q * t * p[1][k] + 3 * q * t * t * p[2][k] + t * t * t * p[3][k]));
     }
-    ctx.bezierCurveTo(W * 1.25, -L * 0.55, W * 0.5, -L * 0.15, 0, 0);
-    ctx.closePath();
+    return o;
   }
 
-  function hibHead(ctx, cx, cy, R, t) {
-    const open = ease(clamp(t / 2.4, 0, 1)), rnd = seeded(23);
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(-0.1 + (reduce ? 0 : Math.sin(t * 0.6) * 0.03));
-    for (let i = 0; i < 5; i++) {
-      ctx.save();
-      ctx.rotate(TAU * i / 5);
-      const L = R * lerp(0.5, 1.12, open), W = L * 0.42 * lerp(0.8, 1, open);
-      hibPetal(ctx, L, W, t * 1.4 + i);
-      ctx.fillStyle = grad(ctx, 0, 0, 0, -L, [[0, [120, 8, 36]], [0.22, [196, 22, 60]], [0.62, [255, 70, 98]], [1, [255, 150, 150]]]);
-      ctx.fill();
-      ctx.save();
-      ctx.clip();
-      ctx.strokeStyle = 'rgba(255,205,205,.45)'; ctx.lineWidth = R * 0.05;   // light on the ruffled rim
-      hibPetal(ctx, L, W, t * 1.4 + i); ctx.stroke();
-      for (let v = -8; v <= 8; v++) {                                          // many fine veins
-        ctx.strokeStyle = `rgba(130,8,40,${v % 2 ? 0.20 : 0.36})`; ctx.lineWidth = v % 2 ? 0.8 : 1.4;
-        ctx.beginPath(); ctx.moveTo(0, -L * 0.08);
-        ctx.quadraticCurveTo(v * W * 0.11, -L * 0.5, v * W * 0.2, -L * 0.88); ctx.stroke();
+  /* ---- rose: six rings of cupped, curled petals (same petal count as before) ---- */
+  function buildRose(o) {
+    const R = seeded(41), meshes = [], layers = [3, 4, 5, 5, 6, 6], phi0 = R() * TAU, loose = 0.45, SC = 0.66;
+    const mat = { spec: 0.22, trans: 0.5 };
+    layers.forEach((n, l) => {
+      const t = l / 5;
+      for (let p = 0; p < n; p++) {
+        const phi = phi0 + TAU * p / n + l * 2.4 + (R() - 0.5) * 0.25, span = TAU / n * (1.32 + 0.15 * (1 - t));
+        const bl = 0.035 + 0.11 * t, Rc = 0.05 + 0.20 * t + 0.03 * R(), Ro = 0.10 + 0.36 * t * (0.6 + 0.4 * loose) + 0.04 * R();
+        const Hc = 0.44 - 0.12 * t, Ho = 0.42 - 0.20 * t, drop = 0.11 * t, ph2 = R() * TAU, tone = 0.90 + 0.2 * R();
+        meshes.push(sheet(15, 13, (u, s, P) => {
+          const wd = Math.pow(Math.sin(Math.PI * (0.18 + 0.72 * s)), 0.55), ang = phi + u * span * 0.5 * wd, edge = 1 - 0.22 * u * u * s * s;
+          const rhoC = bl + Rc * Math.pow(s, 0.9) + 0.02 * u * u * s, yC = Hc * s * edge;
+          const rhoO = bl + Ro * Math.pow(s, 1.15) + 0.10 * t * Math.pow(s, 4) + 0.03 * u * u * s + 0.02 * Math.sin(7 * u + ph2) * Math.pow(s, 3) * t;
+          const yO = Ho * s * edge - drop * Math.pow(s, 3);
+          const rho = lerp(rhoC, rhoO, o) * SC, y = lerp(yC, yO, o) * SC;
+          P.x = rho * Math.cos(ang); P.y = y; P.z = rho * Math.sin(ang);
+          let c = mixc([92, 4, 26], [182, 20, 52], sstep(0, 0.55, s));
+          c = mixc(c, [232, 66, 96], 0.55 * sstep(0.55, 1, s) * (0.4 + 0.6 * t));
+          c = mixc(c, [250, 128, 150], 0.5 * sstep(0.84, 1, s) * (0.4 + 0.6 * t));       // thin, pale petal rim
+          c = mixc(c, [240, 96, 124], 0.25 * sstep(0.7, 1, Math.abs(u)) * s);
+          const vein = 1 - 0.14 * Math.pow(0.5 + 0.5 * Math.cos(u * 10 + ph2), 4);
+          const k = tone * vein * (0.62 + 0.38 * t);
+          P.r = c[0] * k; P.g = c[1] * k; P.b = c[2] * k;
+          P.ao = (0.30 + 0.70 * sstep(0, 0.8, s)) * (0.5 + 0.5 * t);
+        }, mat));
       }
-      ctx.strokeStyle = 'rgba(120,6,36,.16)'; ctx.lineWidth = 1;                // crinkled, silky ripples
-      for (const hh of [0.38, 0.52, 0.66, 0.78]) {
-        ctx.beginPath();
-        for (let q = -10; q <= 10; q++) { const x = q * W * 0.09, y = -L * hh + Math.sin(q * 1.3 + i) * L * 0.012; q === -10 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-        ctx.stroke();
-      }
-      const silk = ctx.createLinearGradient(-W, 0, W, 0);                       // silky sheen across the petal
-      silk.addColorStop(0, 'rgba(255,255,255,0)'); silk.addColorStop(0.35, 'rgba(255,230,230,.20)'); silk.addColorStop(0.55, 'rgba(255,255,255,0)'); silk.addColorStop(1, 'rgba(90,0,30,.14)');
-      ctx.fillStyle = silk; ctx.fillRect(-W * 1.3, -L * 1.2, W * 2.6, L * 1.3);
-      ctx.strokeStyle = 'rgba(90,0,30,.26)'; ctx.lineWidth = 1.1;                 // dark streaks radiating from the eye
-      for (let v = -6; v <= 6; v++) { ctx.beginPath(); ctx.moveTo(v * W * 0.012, -L * 0.04); ctx.lineTo(v * W * 0.07, -L * (0.3 + 0.12 * Math.abs(Math.sin(v * 2.1)))); ctx.stroke(); }
-      ctx.fillStyle = 'rgba(255,212,74,.75)';                                    // pollen dust that fell on the petals
-      for (let s = 0; s < 10; s++) { ctx.beginPath(); ctx.arc((rnd() - 0.5) * W * 0.9, -L * (0.15 + 0.35 * rnd()), R * 0.01, 0, TAU); ctx.fill(); }
-      ctx.fillStyle = 'rgba(100,4,34,.45)';                                    // speckles near the center
-      for (let s = 0; s < 8; s++) { ctx.beginPath(); ctx.arc((rnd() - 0.5) * W * 0.7, -L * (0.12 + 0.2 * rnd()), R * 0.012, 0, TAU); ctx.fill(); }
-      ctx.restore();
-      ctx.lineWidth = 1.3; ctx.strokeStyle = 'rgba(120,10,40,.45)';
-      hibPetal(ctx, L, W, t * 1.4 + i); ctx.stroke();
-      for (let d = 0; d < 2; d++) {                                              // dew drops
-        const rx = (rnd() - 0.5) * W * 1.1, ry = -L * (0.45 + 0.35 * rnd()), rr = R * (0.026 + 0.014 * rnd());
-        const g2 = ctx.createRadialGradient(rx - rr * 0.3, ry - rr * 0.35, 0, rx, ry, rr);
-        g2.addColorStop(0, 'rgba(255,255,255,.95)'); g2.addColorStop(0.6, 'rgba(255,215,220,.35)'); g2.addColorStop(1, 'rgba(120,0,30,.32)');
-        ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(rx, ry, rr, 0, TAU); ctx.fill();
-      }
-      ctx.restore();
+    });
+    for (let q = 0; q < 5; q++) {                                       // green sepals under the bloom
+      const ia = phi0 + TAU * q / 5;
+      meshes.push(sheet(4, 9, (u, s, P) => {
+        const w = 0.07 * Math.sin(Math.PI * Math.min(1, s * 1.05 + 0.05)), rho = (0.05 + 0.28 * s) * SC, a = ia + u * w * 4;
+        P.x = rho * Math.cos(a); P.y = (-0.02 - 0.02 * s - 0.12 * s * s) * SC; P.z = rho * Math.sin(a);
+        const c = mixc([40, 96, 40], [90, 150, 70], s); P.r = c[0]; P.g = c[1]; P.b = c[2]; P.ao = 0.8;
+      }, { spec: 0.1, trans: 0.2 }));
     }
-    ctx.fillStyle = 'rgba(100,4,34,.55)';                                      // star-shaped eye
-    for (let i = 0; i < 5; i++) {
-      ctx.save(); ctx.rotate(TAU * i / 5);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-R * 0.07, -R * 0.5); ctx.lineTo(R * 0.07, -R * 0.5); ctx.closePath(); ctx.fill();
-      ctx.restore();
-    }
-    const eye = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.38);
-    eye.addColorStop(0, 'rgba(80,0,24,.95)'); eye.addColorStop(0.7, 'rgba(130,8,40,.6)'); eye.addColorStop(1, 'rgba(130,8,40,0)');
-    ctx.fillStyle = eye; ctx.beginPath(); ctx.arc(0, 0, R * 0.4, 0, TAU); ctx.fill();
-    const ex = R * 0.42 * open, ey = -R * 0.62 * open;                         // stamen column
-    ctx.strokeStyle = '#f6d9a0'; ctx.lineWidth = R * 0.05; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(ex * 0.2, ey * 0.5, ex, ey); ctx.stroke();
-    for (let i = 0; i < 16; i++) {                                              // anthers with pollen
-      const f = 0.42 + 0.5 * (i / 16), px = ex * f + Math.sin(i * 5.1) * R * 0.055, py = ey * f + Math.cos(i * 3.7) * R * 0.055;
-      ctx.fillStyle = '#e8a21e'; ctx.beginPath(); ctx.ellipse(px, py, R * 0.036, R * 0.024, i, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(px, py, R * 0.022, 0, TAU); ctx.fill();
-    }
-    ctx.fillStyle = '#e8284a';                                                  // five-lobed stigma
-    for (let i = 0; i < 5; i++) { const a = TAU * i / 5; ctx.beginPath(); ctx.arc(ex + Math.cos(a) * R * 0.05, ey + Math.sin(a) * R * 0.05, R * 0.032, 0, TAU); ctx.fill(); }
-    ctx.restore();
+    return meshes;
   }
 
-  /* ------------------------------------------------------------------ 3. Leaves, stems, paper, ribbon */
-  function leaf(ctx, x, y, ang, len, wid) {
-    ctx.save();
-    ctx.translate(x, y); ctx.rotate(ang);
-    ctx.fillStyle = grad(ctx, 0, 0, len, 0, [[0, [40, 100, 44]], [1, [124, 178, 84]]]);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(len * 0.25, -wid, len * 0.7, -wid * 0.9, len, 0);
-    ctx.bezierCurveTo(len * 0.7, wid * 0.75, len * 0.25, wid * 0.9, 0, 0);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(20,60,24,.4)'; ctx.lineWidth = 1;                  // side veins
-    for (let f = 0.14; f < 0.85; f += 0.12) {
-      const e = wid * 0.75 * Math.sin(Math.PI * Math.min(f + 0.1, 1));
-      ctx.beginPath(); ctx.moveTo(len * f, 0); ctx.lineTo(len * (f + 0.14), -e); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(len * f, 0); ctx.lineTo(len * (f + 0.14), e * 0.85); ctx.stroke();
+  /* ---- tulip: six petals forming a cup, with pigment flames ---- */
+  function buildTulip(o) {
+    const R = seeded(77), meshes = [], loose = 0.85, deep = 0.35, TS = 0.44, TH = 1.24, TW = 1.16;
+    const closedK = [0.04, 0.25, 0.35, 0.27, 0.08], openK = [0.04, 0.29, 0.43, 0.41, 0.35].map((v, i) => closedK[i] + loose * (v - closedK[i]));
+    const vals = closedK.map((v, i) => lerp(v, openK[i], o)), flare = o * loose;
+    const KN = [0, 0.14, 0.42, 0.75, 1];
+    const prof = s => { let i = 0; while (i < 3 && s > KN[i + 1]) i++; const t = clamp((s - KN[i]) / (KN[i + 1] - KN[i]), 0, 1); return lerp(vals[i], vals[i + 1], 0.5 - 0.5 * Math.cos(Math.PI * t)); };
+    for (let p = 0; p < 6; p++) {
+      const outer = p % 2 === 0, turn = (R() - 0.5) * 0.2, tall = 0.93 + 0.13 * R(), lean = -0.03 + 0.08 * R(), wave = R() * TAU;
+      meshes.push(sheet(19, 18, (u, s, P) => {
+        const outline = Math.pow(Math.sin(Math.PI * (0.15 + 0.62 * s)), 0.65) * Math.pow(1 - Math.pow(s, 6), 0.55);
+        const ang = TAU * p / 6 + turn + 62 * Math.PI / 180 * outline * u;
+        let r = prof(s) * TW * ((outer ? 1.07 : 0.90) + 0.06 * u - 0.07 * u * u);
+        r += lean * flare * s * s + 0.02 * Math.exp(-Math.pow(u / 0.1, 2)) * Math.sin(Math.PI * s) + 0.01 * Math.cos(u * 11) * Math.sin(Math.PI * s);
+        r += (0.012 * Math.sin(5 * u + wave) * Math.abs(u) + 0.05 * flare * (1 - u * u)) * Math.pow(s, 5);
+        const hgt = TH * tall * s * (outer ? 1 : 1.04) - 0.035 * flare * Math.pow(s, 6);
+        P.x = r * Math.cos(ang) * TS; P.y = hgt * TS; P.z = r * Math.sin(ang) * TS;
+        const border = 0.70 + 0.07 * Math.sin(17 * s + wave) + 0.05 * Math.sin(31 * s + 2 * wave * Math.sign(u)) - 0.30 * sstep(0.55, 1, s);
+        const flame = sstep(border + 0.20, border - 0.22, Math.abs(u));
+        let c = mixc([252, 214, 222], [236, 92, 140], flame * (0.55 + 0.45 * sstep(1, 0.6, s)));
+        const heart = Math.exp(-Math.pow(u / (0.48 - 0.22 * s), 2)) * sstep(0.98, 0.40, s);
+        c = mixc(c, [190, 28, 84], clamp(0.72 * heart + deep * 0.45 * flame, 0, 1));
+        c = mixc(c, [190, 28, 84], 0.30 * Math.pow(0.5 + 0.5 * Math.cos(u * 14 * (1 - 0.2 * s) + 0.5 * Math.sin(5 * s + wave)), 3) * flame);
+        c = mixc(c, [244, 226, 170], 0.85 * sstep(0.22, 0.02, s));
+        const k = outer ? 1 : 0.86;
+        P.r = c[0] * k; P.g = c[1] * k; P.b = c[2] * k;
+        P.ao = (0.35 + 0.65 * sstep(0, 0.45, s)) * (outer ? 1 : 0.85);
+      }, { spec: 0.34, trans: 0.5 }));
     }
-    ctx.save(); ctx.setLineDash([2.2, 2.6]); ctx.strokeStyle = 'rgba(20,60,24,.55)'; ctx.lineWidth = 1.8;   // serrated edge
-    ctx.beginPath(); ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(len * 0.25, -wid, len * 0.7, -wid * 0.9, len, 0);
-    ctx.bezierCurveTo(len * 0.7, wid * 0.75, len * 0.25, wid * 0.9, 0, 0); ctx.stroke(); ctx.restore();
-    ctx.strokeStyle = 'rgba(30,70,30,.6)'; ctx.lineWidth = 1.6;                // mid rib
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len * 0.94, 0); ctx.stroke();
-    ctx.restore();
+    for (let j = 0; j < 6; j++) {                                         // stamens inside the cup
+      const a = TAU * j / 6, ox = Math.cos(a) * 0.05, oz = Math.sin(a) * 0.05;
+      meshes.push(tube([[ox * 0.4, 0.02, oz * 0.4], [ox, 0.14, oz], [ox * 1.4, 0.26, oz * 1.4]], 0.007, [232, 222, 150], [232, 222, 150], { spec: 0.1, trans: 0.1 }));
+      meshes.push(blob(ox * 1.4, 0.27, oz * 1.4, 0.014, [62, 30, 56], { spec: 0.2, trans: 0 }));
+    }
+    meshes.push(tube([[0, 0.02, 0], [0, 0.14, 0], [0, 0.28, 0]], 0.014, [190, 210, 120], [210, 226, 140], { spec: 0.1, trans: 0.1 }));
+    return meshes;
   }
 
-  function stemTo(ctx, x0, y0, x1, y1, wd, thorns) {
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = grad(ctx, 0, y1, 0, y0, [[0, [88, 150, 66]], [1, [32, 78, 34]]]);
-    ctx.lineWidth = wd;
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.bezierCurveTo(x0 + (x1 - x0) * 0.1, y0 - (y0 - y1) * 0.4, x1, y1 + (y0 - y1) * 0.35, x1, y1);
-    ctx.stroke();
-    if (thorns) {                                                              // little thorns on the rose stem
-      const cx1 = x0 + (x1 - x0) * 0.1, cy1 = y0 - (y0 - y1) * 0.4, cx2 = x1, cy2 = y1 + (y0 - y1) * 0.35;
-      [0.25, 0.42, 0.6].forEach((u, i) => {
-        const m = 1 - u, bx = m * m * m * x0 + 3 * m * m * u * cx1 + 3 * m * u * u * cx2 + u * u * u * x1;
-        const by = m * m * m * y0 + 3 * m * m * u * cy1 + 3 * m * u * u * cy2 + u * u * u * y1, sd = i % 2 ? 1 : -1;
-        ctx.fillStyle = 'rgb(120,60,50)'; ctx.beginPath();
-        ctx.moveTo(bx, by - 4); ctx.lineTo(bx + sd * 9, by - 9); ctx.lineTo(bx, by + 2); ctx.closePath(); ctx.fill();
+  /* ---- hibiscus: five broad silky petals, dark eye, long stamen column ---- */
+  function buildHibiscus(o) {
+    const meshes = [], L = 0.46, W = 0.26, mat = { spec: 0.38, trans: 0.45 };
+    for (let p = 0; p < 5; p++) {
+      const phi = TAU * p / 5 + 0.2, cph = Math.cos(phi), sph = Math.sin(phi), ph = p * 1.7;
+      meshes.push(sheet(23, 20, (u, v, P) => {
+        const wd = Math.pow(Math.sin(Math.PI * (0.10 + 0.82 * v)), 0.55) * (v < 0.1 ? v / 0.1 * 0.5 + 0.5 : 1);
+        const rim = 1 + 0.07 * Math.sin(9 * u + ph) * sstep(0.65, 1, v);
+        const rho = v * L * rim * lerp(0.55, 1, o), lat = u * W * wd;
+        let y = 0.05 + 0.16 * v * v - 0.07 * u * u * v + 0.028 * Math.sin(u * 8 + v * 6 + ph) * v * v + 0.10 * lat * (p % 2 ? 1 : -1) * 0.6;
+        y += (1 - o) * 0.5 * v;
+        P.x = rho * cph - lat * sph; P.y = y; P.z = rho * sph + lat * cph;
+        let c = mixc([70, 0, 22], [196, 14, 52], sstep(0.02, 0.32, v));
+        c = mixc(c, [244, 56, 78], sstep(0.3, 0.75, v));
+        c = mixc(c, [255, 128, 130], 0.55 * sstep(0.78, 1, v));
+        c = mixc(c, [255, 120, 150], 0.30 * sstep(0.85, 1, Math.abs(u)) * v);
+        const star = 1 - 0.55 * Math.exp(-Math.pow(u / 0.3, 2)) * sstep(0.34, 0.04, v);               // dark star at the center
+        const vein = 1 - 0.16 * Math.pow(0.5 + 0.5 * Math.cos(u * 16 / (wd + 0.25)), 6) - 0.07 * Math.pow(0.5 + 0.5 * Math.cos(u * 34), 8);
+        const k = star * vein;
+        P.r = c[0] * k; P.g = c[1] * k; P.b = c[2] * k;
+        P.ao = 0.5 + 0.5 * sstep(0, 0.4, v);
+      }, mat));
+    }
+    const path = bezier3([[0, 0.04, 0], [0.03, 0.2, 0.0], [0.11, 0.34, 0.02], [0.18, 0.46, 0.04]], 14).map(q => [q[0] * lerp(0.4, 1, o), q[1] * lerp(0.7, 1, o), q[2]]);
+    meshes.push(tube(path, 0.016, [244, 226, 170], [252, 230, 160], { spec: 0.25, trans: 0.2 }));
+    for (let i = 0; i < 16; i++) {                                         // pollen-covered anthers
+      const f = 0.55 + 0.4 * i / 15, q = path[Math.round(f * 13)], a = i * 2.4;
+      meshes.push(blob(q[0] + Math.cos(a) * 0.024, q[1] + Math.sin(a * 1.3) * 0.014, q[2] + Math.sin(a) * 0.024, 0.018, i % 3 ? [255, 206, 60] : [232, 150, 30], { spec: 0.3, trans: 0 }));
+    }
+    const tip = path[13];
+    for (let i = 0; i < 5; i++) { const a = TAU * i / 5; meshes.push(blob(tip[0] + Math.cos(a) * 0.028, tip[1] + 0.014, tip[2] + Math.sin(a) * 0.028, 0.021, [226, 30, 60], { spec: 0.5, trans: 0 })); }
+    return meshes;
+  }
+
+  /* ---- leaves and stems ---- */
+  function buildLeaf(len, wid, seed) {
+    const R = seeded(seed), ph = R() * TAU;
+    return [sheet(11, 22, (u, v, P) => {
+      const wd = Math.pow(Math.sin(Math.PI * Math.pow(v, 0.8)), 0.8) * (1 + 0.05 * Math.sin(v * 44));      // toothed edge
+      P.x = u * wid * wd; P.z = v * len;
+      P.y = 0.16 * len * Math.sin(v * Math.PI * 0.9) - 0.45 * wid * wd * u * u - 0.05 * Math.sin(u * 5 + ph) * v;
+      const c = mixc([34, 86, 38], [120, 178, 80], 0.35 + 0.45 * (1 - Math.abs(u)));
+      const vein = 1 - 0.18 * Math.pow(0.5 + 0.5 * Math.cos(v * 26 - Math.abs(u) * 4), 6) - 0.25 * Math.exp(-Math.pow(u / 0.07, 2));
+      P.r = c[0] * vein; P.g = c[1] * vein; P.b = c[2] * vein; P.ao = 0.6 + 0.4 * v;
+    }, { spec: 0.28, trans: 0.35 })];
+  }
+
+  /* ---- the scene: groups of meshes placed in the bouquet ---- */
+  function basis(axis, spin) {                         // local x,y,z -> world, with y pointing along `axis`
+    const a = unit(...axis), ref = Math.abs(a[1]) > 0.9 ? [0, 0, 1] : [0, 1, 0];
+    const s = unit(...cross(ref, a)), oth = cross(s, a), c = Math.cos(spin), sn = Math.sin(spin);
+    const e1 = [c * s[0] + sn * oth[0], c * s[1] + sn * oth[1], c * s[2] + sn * oth[2]];
+    const e2 = [c * oth[0] - sn * s[0], c * oth[1] - sn * s[1], c * oth[2] - sn * s[2]];
+    return [e1[0], a[0], e2[0], e1[1], a[1], e2[1], e1[2], a[2], e2[2]];     // row-major: columns are e1, axis, e2
+  }
+  const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const scene = { groups: [], built: false };
+  function addGroup(O, B, meshes, extra) { const g = Object.assign({ O, B, meshes, sw: 0, k: 0 }, extra); scene.groups.push(g); return g; }
+
+  function buildScene() {
+    const heads = [
+      { name: 'tulip', O: [0.80, 1.30, 0.0], axis: [0.24, 0.9, 0.34], spin: 0.4, build: buildTulip, delay: 0.5, k: 1 },
+      { name: 'hib', O: [-0.78, 1.12, 0.05], axis: [-0.30, 0.50, 0.82], spin: 0.1, build: buildHibiscus, delay: 0.3, k: 2 },
+      { name: 'rose', O: [0.0, 1.34, 0.22], axis: [0.02, 0.66, 0.75], spin: 0.5, build: buildRose, delay: 0.0, k: 3 }
+    ];
+    // stems
+    heads.forEach(h => {
+      const base = [h.O[0], h.O[1] - 0.02, h.O[2]];
+      const path = bezier3([[0, 0, 0], [base[0] * 0.15, base[1] * 0.35, base[2] * 0.1], [base[0] * 0.8, base[1] * 0.7, base[2] * 0.8], base], 18);
+      addGroup([0, 0, 0], I3, [tube(path, 0.03, [30, 74, 32], [88, 148, 66], { spec: 0.15, trans: 0.1 })], { k: h.k, sw: 0 });
+    });
+    // leaves fanning out around the tie point
+    [[-2.55, 0.62, 1.0], [-2.1, 0.9, 1.1], [-0.55, 0.9, 1.1], [-1.0, 0.7, 1.0], [-1.85, 0.5, 1.0], [-1.25, 0.5, 1.0], [-2.85, 0.35, 0.9], [-0.3, 0.35, 0.9]]
+      .forEach(([az, pitch, len], i) => {
+        const d = unit(Math.cos(az) * Math.cos(pitch * 0.7), Math.sin(pitch * 0.9) + 0.25, Math.sin(az) * 0.4 + 0.45), up0 = [0, 1, 0];
+        const side = unit(...cross(up0, d)), up = cross(d, side);
+        const B = [side[0], up[0], d[0], side[1], up[1], d[1], side[2], up[2], d[2]];
+        addGroup([0, 0.02, 0.02], B, buildLeaf(0.95 * len, 0.17, 200 + i), { k: i, sw: 0.5 });
       });
+    // flower heads (rebuilt while they bloom)
+    heads.forEach(h => {
+      addGroup(h.O, basis(h.axis, h.spin), [], { head: h, o: -1, k: h.k, sw: 1 });
+    });
+    scene.built = true;
+  }
+
+  // 3x3 helpers (row-major)
+  const mul3 = (a, b) => [
+    a[0] * b[0] + a[1] * b[3] + a[2] * b[6], a[0] * b[1] + a[1] * b[4] + a[2] * b[7], a[0] * b[2] + a[1] * b[5] + a[2] * b[8],
+    a[3] * b[0] + a[4] * b[3] + a[5] * b[6], a[3] * b[1] + a[4] * b[4] + a[5] * b[7], a[3] * b[2] + a[4] * b[5] + a[5] * b[8],
+    a[6] * b[0] + a[7] * b[3] + a[8] * b[6], a[6] * b[1] + a[7] * b[4] + a[8] * b[7], a[6] * b[2] + a[7] * b[5] + a[8] * b[8]];
+  const rotX = a => [1, 0, 0, 0, Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a)];
+  const rotY = a => [Math.cos(a), 0, Math.sin(a), 0, 1, 0, -Math.sin(a), 0, Math.cos(a)];
+  const rotZ = a => [Math.cos(a), -Math.sin(a), 0, Math.sin(a), Math.cos(a), 0, 0, 0, 1];
+
+  // lighting (view space, camera looks down -z)
+  const KEY = unit(-0.45, 0.65, 0.62), FILL = unit(0.75, 0.15, 0.45), DIST = 6;
+  function shadeVertex(m, k, nx, ny, nz, px, py, pz, out, o3) {
+    let vx = -px, vy = -py, vz = DIST - pz; const vl = Math.hypot(vx, vy, vz); vx /= vl; vy /= vl; vz /= vl;
+    if (nx * vx + ny * vy + nz * vz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+    const ao = m.ao[k], ndk = nx * KEY[0] + ny * KEY[1] + nz * KEY[2], ndf = nx * FILL[0] + ny * FILL[1] + nz * FILL[2];
+    const diff = Math.max((ndk + 0.35) / 1.35, 0), back = Math.max(-ndk, 0) * m.trans, fill = Math.max(ndf, 0) * 0.28;
+    const hemi = 0.26 + 0.18 * (ny * 0.5 + 0.5);
+    const hx = KEY[0] + vx, hy = KEY[1] + vy, hz = KEY[2] + vz, hl = Math.hypot(hx, hy, hz);
+    const spec = Math.pow(Math.max((nx * hx + ny * hy + nz * hz) / hl, 0), 32) * m.spec * 255 * (0.4 + 0.6 * ao);
+    const rim = Math.pow(1 - Math.abs(nx * vx + ny * vy + nz * vz), 3) * 0.16;
+    const lit = hemi * ao + diff * (0.55 + 0.45 * ao) * 0.78 + fill * ao * 0.8;
+    const r = m.col[k * 3] / 255, g = m.col[k * 3 + 1] / 255, b = m.col[k * 3 + 2] / 255;
+    out[o3] = clamp((r * (lit + back * 0.9) + rim * 0.9) * 255 * 0.98 + spec, 0, 255);
+    out[o3 + 1] = clamp((g * (lit + back * 0.5) + rim * 0.55) * 255 * 0.98 + spec * 0.95, 0, 255);
+    out[o3 + 2] = clamp((b * (lit + back * 0.5) + rim * 0.65) * 255 * 0.98 + spec * 0.95, 0, 255);
+  }
+
+  let qBuf = { n: 0, key: new Float32Array(0), mesh: new Int32Array(0), idx: new Int32Array(0) };
+  function render3D(ctx, w, h, t) {
+    if (!scene.built) buildScene();
+    const sway = reduce ? 0 : 1, yaw = sway * Math.sin(t * 0.55) * 0.07;
+    const cam = rotY(yaw), F = w * 0.31 * DIST, cx = w * 0.5, cy = h * 0.72;
+    const all = [];
+    scene.groups.forEach(g => {
+      if (g.head) {                                         // (re)build a flower head while it opens
+        const o = reduce ? 1 : ease(clamp((t - g.head.delay) / 2.8, 0, 1));
+        if (Math.abs(o - g.o) > 0.004 || (o >= 1 && g.o < 1)) { g.o = o; g.meshes = g.head.build(o); }
+      }
+      const a = sway * Math.sin(t * 0.9 + g.k) * 0.035 * g.sw, b = sway * Math.sin(t * 0.7 + g.k * 2) * 0.03 * g.sw;
+      const M = mul3(cam, mul3(mul3(rotZ(a), rotX(b)), g.B));
+      const R3 = mul3(cam, mul3(rotZ(a), rotX(b)));
+      const Ov = [cam[0] * g.O[0] + cam[1] * g.O[1] + cam[2] * g.O[2], cam[3] * g.O[0] + cam[4] * g.O[1] + cam[5] * g.O[2], cam[6] * g.O[0] + cam[7] * g.O[1] + cam[8] * g.O[2]];
+      g.meshes.forEach(m => {
+        const nverts = m.nu * m.nv;
+        for (let k = 0; k < nverts; k++) {
+          const lx = m.pos[k * 3], ly = m.pos[k * 3 + 1], lz = m.pos[k * 3 + 2];
+          const px = Ov[0] + M[0] * lx + M[1] * ly + M[2] * lz, py = Ov[1] + M[3] * lx + M[4] * ly + M[5] * lz, pz = Ov[2] + M[6] * lx + M[7] * ly + M[8] * lz;
+          const nlx = m.nrm[k * 3], nly = m.nrm[k * 3 + 1], nlz = m.nrm[k * 3 + 2];
+          const nx = M[0] * nlx + M[1] * nly + M[2] * nlz, ny = M[3] * nlx + M[4] * nly + M[5] * nlz, nz = M[6] * nlx + M[7] * nly + M[8] * nlz;
+          const d = DIST - pz, sc = F / d;
+          m.vx[k] = cx + sc * px; m.vy[k] = cy - sc * py; m.vz[k] = d;
+          shadeVertex(m, k, nx, ny, nz, px, py, pz, m.sr, k * 3);
+        }
+        all.push(m);
+      });
+    });
+    let total = 0; all.forEach(m => { total += (m.nu - 1) * (m.nv - 1); });
+    if (qBuf.key.length < total) qBuf = { n: 0, key: new Float32Array(total), mesh: new Int32Array(total), idx: new Int32Array(total) };
+    let q = 0;
+    all.forEach((m, mi) => {
+      for (let j = 0; j < m.nv - 1; j++) for (let i = 0; i < m.nu - 1; i++) {
+        const a = j * m.nu + i, b = a + 1, c = a + m.nu + 1, d = a + m.nu;
+        qBuf.key[q] = m.vz[a] + m.vz[b] + m.vz[c] + m.vz[d]; qBuf.mesh[q] = mi; qBuf.idx[q] = a; q++;
+      }
+    });
+    const order = new Int32Array(total); for (let i = 0; i < total; i++) order[i] = i;
+    order.sort((a, b) => qBuf.key[b] - qBuf.key[a]);                 // far to near
+    ctx.lineJoin = 'round'; ctx.lineWidth = 0.9;
+    for (let n = 0; n < total; n++) {
+      const qi = order[n], m = all[qBuf.mesh[qi]], a = qBuf.idx[qi], b = a + 1, c = a + m.nu + 1, d = a + m.nu;
+      const r = (m.sr[a * 3] + m.sr[b * 3] + m.sr[c * 3] + m.sr[d * 3]) * 0.25, g = (m.sr[a * 3 + 1] + m.sr[b * 3 + 1] + m.sr[c * 3 + 1] + m.sr[d * 3 + 1]) * 0.25, bl = (m.sr[a * 3 + 2] + m.sr[b * 3 + 2] + m.sr[c * 3 + 2] + m.sr[d * 3 + 2]) * 0.25;
+      const style = `rgb(${r | 0},${g | 0},${bl | 0})`;
+      ctx.fillStyle = style; ctx.strokeStyle = style;
+      ctx.beginPath(); ctx.moveTo(m.vx[a], m.vy[a]); ctx.lineTo(m.vx[b], m.vy[b]); ctx.lineTo(m.vx[c], m.vy[c]); ctx.lineTo(m.vx[d], m.vy[d]); ctx.closePath();
+      ctx.fill(); ctx.stroke();
     }
   }
 
+  /* ------------------------------------------------------------------ 3. Paper and ribbon (drawn flat, in front) */
   function wrappingPaper(ctx, w, h) {
     const piece = (pts, c0, c1) => {
       ctx.beginPath();
@@ -428,11 +431,7 @@
     glow.addColorStop(0, 'rgba(255,120,160,.28)'); glow.addColorStop(1, 'rgba(255,120,160,0)');
     ctx.fillStyle = glow; ctx.fillRect(0, 0, w, h);
 
-    // leaves fanning out from the tie point
-    [[-2.55, 0.34], [-2.15, 0.38], [-0.60, 0.38], [-0.95, 0.34], [-1.9, 0.30], [-1.25, 0.30], [-2.8, 0.26], [-0.34, 0.26]]
-      .forEach(([a, l], i) => leaf(ctx, tie[0], tie[1], a + sway(i, 0.02), h * l, h * 0.05));
-
-    // baby's breath
+    // baby's breath, drawn flat behind the 3D flowers
     for (let i = 0; i < 18; i++) {
       const a = -Math.PI / 2 + (i - 8.5) * 0.14, len = h * (0.42 + 0.07 * Math.sin(i * 2.1));
       const x = tie[0] + Math.cos(a) * len + sway(i, 3), y = tie[1] + Math.sin(a) * len;
@@ -445,21 +444,7 @@
       }
     }
 
-    // the three flowers: drawn tulip, hibiscus, then the rose on top
-    const heads = [
-      { kind: 'tulip', x: w * 0.775, y: h * 0.30, s: w * 0.19, rot: 0.32, k: 1 },
-      { kind: 'hib', x: w * 0.225, y: h * 0.33, s: w * 0.175, rot: -0.30, k: 2 },
-      { kind: 'rose', x: w * 0.50, y: h * 0.355, s: w * 0.165, rot: 0, k: 3 }
-    ];
-    heads.forEach(hd => stemTo(ctx, tie[0], tie[1], hd.x, hd.y + (hd.kind === 'tulip' ? hd.s * 0.5 : hd.s * 0.45), w * 0.014, hd.kind === 'rose'));
-    heads.forEach(hd => {
-      ctx.save();
-      ctx.translate(hd.x, hd.y); ctx.rotate(hd.rot + sway(hd.k, 0.025)); ctx.translate(-hd.x, -hd.y);
-      if (hd.kind === 'tulip') tulipHead(ctx, hd.x, hd.y, hd.s, t);
-      else if (hd.kind === 'rose') roseHead(ctx, hd.x, hd.y, hd.s, t);
-      else hibHead(ctx, hd.x, hd.y, hd.s, t);
-      ctx.restore();
-    });
+    render3D(ctx, w, h, t);          // stems, leaves, tulip, rose and hibiscus
 
     wrappingPaper(ctx, w, h);
     ribbonBow(ctx, w, h);
