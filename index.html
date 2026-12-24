@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nahyre-princess</title>
+<meta name="claude:search" content="A pastel royal-themed web page for a princess named Nahyre: a gold crown above her name, and three glowing medallions each holding an animated flower - a tulip, a rose and a hibiscus - that sway and sparkle when tapped. Looks like a fairy-tale greeting card or digital love letter in pink and lavender.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,500&family=Great+Vibes&family=Inter:wght@400;500&display=swap">
+<style>
+:root{--plum:#4a1d4f;--gold:#c9973f;--gold2:#f3d58a;--pink:#ff7aa8}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;color:var(--plum);font-family:Inter,system-ui,sans-serif;background:linear-gradient(170deg,#fff0f5 0%,#ffe0ee 38%,#ecd9ff 100%);overflow-x:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+.stars i{position:absolute;width:var(--s);height:var(--s);background:radial-gradient(circle,#fff 0,rgba(255,255,255,0) 70%);border-radius:50%;opacity:0;animation:tw var(--d) var(--l) infinite}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.95;transform:scale(1)}}
+main{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:clamp(28px,6vw,64px) 20px 56px;text-align:center}
+.crown{width:clamp(110px,22vw,170px);height:auto;filter:drop-shadow(0 8px 14px rgba(201,151,63,.45));animation:float 4.5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+h1{margin:6px 0 0;font:400 clamp(64px,16vw,150px)/1 "Great Vibes",cursive;background:linear-gradient(180deg,#8d3f8f,#d24f87 70%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 10px rgba(210,79,135,.25))}
+.sub{font:italic 500 clamp(18px,3.6vw,30px)/1.2 "Playfair Display",Georgia,serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin:6px 0 0;padding-left:.32em}
+.rule{display:flex;align-items:center;justify-content:center;gap:14px;margin:26px auto 0;max-width:420px;color:var(--gold)}
+.rule::before,.rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.rule::after{transform:scaleX(-1)}
+.grid{display:grid;gap:34px;margin-top:40px;grid-template-columns:1fr}
+@media(min-width:820px){.grid{grid-template-columns:repeat(3,1fr);gap:28px}.grid figure:nth-child(2){margin-top:46px}}
+figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px}
+.medal{position:relative;width:min(300px,78vw);aspect-ratio:1;border-radius:50%;padding:9px;background:conic-gradient(from 20deg,#f3d58a,#c9973f,#fff1c2,#c9973f,#f3d58a);box-shadow:0 20px 50px -14px rgba(160,60,120,.45)}
+.medal::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:1px dashed rgba(201,151,63,.55)}
+.medal canvas{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fff 0,#ffeef6 55%,#f6dcf5 100%);cursor:pointer;touch-action:manipulation}
+figcaption{font:italic 500 24px "Playfair Display",Georgia,serif;color:var(--plum)}
+figcaption small{display:block;font:400 13px Inter,system-ui,sans-serif;font-style:normal;letter-spacing:.06em;color:#8b5d8c;margin-top:2px}
+.foot{margin-top:56px;font:italic 500 18px "Playfair Display",Georgia,serif;color:#8b5d8c}
+.foot b{color:var(--pink)}
+</style>
+<div class="stars" id="stars" aria-hidden="true"></div>
+<main>
+  <svg class="crown" viewBox="0 0 200 130" role="img" aria-label="Gold crown">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1c2"/><stop offset=".5" stop-color="#f0c75e"/><stop offset="1" stop-color="#b8862b"/></linearGradient>
+    </defs>
+    <path d="M24 108 L14 40 L58 74 L100 18 L142 74 L186 40 L176 108 Z" fill="url(#g)" stroke="#a87820" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="24" y="100" width="152" height="20" rx="6" fill="url(#g)" stroke="#a87820" stroke-width="3"/>
+    <circle cx="100" cy="14" r="9" fill="#ff7aa8" stroke="#a87820" stroke-width="2.5"/>
+    <circle cx="14" cy="38" r="7" fill="#ffb3cc" stroke="#a87820" stroke-width="2.5"/>
+    <circle cx="186" cy="38" r="7" fill="#ffb3cc" stroke="#a87820" stroke-width="2.5"/>
+    <circle cx="62" cy="110" r="5" fill="#c58bff"/><circle cx="100" cy="110" r="6" fill="#ff7aa8"/><circle cx="138" cy="110" r="5" fill="#c58bff"/>
+  </svg>
+  <h1>Nahyre</h1>
+  <p class="sub">princess</p>
+  <div class="rule" aria-hidden="true">&#10048;</div>
+  <section class="grid" aria-label="Three flowers for Nahyre">
+    <figure><div class="medal"><canvas data-flower="tulip" aria-label="An animated pink tulip"></canvas></div><figcaption>Tulip<small>perfect love</small></figcaption></figure>
+    <figure><div class="medal"><canvas data-flower="rose" aria-label="An animated red rose"></canvas></div><figcaption>Rose<small>true love</small></figcaption></figure>
+    <figure><div class="medal"><canvas data-flower="hibiscus" aria-label="An animated hibiscus flower"></canvas></div><figcaption>Hibiscus<small>delicate beauty</small></figcaption></figure>
+  </section>
+  <p class="foot">Tap a flower to make it sparkle <b>&#10084;</b></p>
+</main>
+<script>
+(function(){
+const TAU=Math.PI*2, clamp=(x,a,b)=>Math.min(b,Math.max(a,x)), lerp=(a,b,t)=>a+(b-a)*t, ease=t=>1-Math.pow(1-t,3);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* floating sparkles in the page background */
+const st=document.getElementById('stars');
+for(let i=0;i<46;i++){const e=document.createElement('i');e.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;--s:${4+Math.random()*10}px;--d:${3+Math.random()*4}s;--l:${-Math.random()*6}s`;st.appendChild(e);}
+
+const mix=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t)), rgb=c=>`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`;
+function grad(ctx,x0,y0,x1,y1,stops){const g=ctx.createLinearGradient(x0,y0,x1,y1);stops.forEach(([o,c])=>g.addColorStop(o,rgb(c)));return g;}
+
+/* generic petal: base at 0,0 tip at 0,-L */
+function petalPath(ctx,L,W,tip){
+  ctx.beginPath();ctx.moveTo(0,0);
+  ctx.bezierCurveTo(-W*.9,-L*.1,-W*1.15,-L*.75,-W*.5,-L*.98);
+  ctx.quadraticCurveTo(0,-L*(1+(tip||.07)),W*.5,-L*.98);
+  ctx.bezierCurveTo(W*1.15,-L*.75,W*.9,-L*.1,0,0);ctx.closePath();
+}
+
+function stemAndLeaves(ctx,w,h,t,top,thick,sway){
+  const sx=w/2+sway*.4, sy=top, ex=w/2-w*.02, ey=h+10;
+  ctx.lineCap='round';ctx.strokeStyle=grad(ctx,0,sy,0,ey,[[0,[96,150,70]],[1,[30,72,30]]]);ctx.lineWidth=thick;
+  ctx.beginPath();ctx.moveTo(sx,sy);ctx.bezierCurveTo(sx+sway,sy+(ey-sy)*.35,w/2-w*.05,sy+(ey-sy)*.7,ex,ey);ctx.stroke();
+}
+function leaf(ctx,x,y,ang,len,wid){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+  ctx.fillStyle=grad(ctx,0,0,len,0,[[0,[40,100,44]],[1,[124,178,84]]]);
+  ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(len*.25,-wid,len*.7,-wid*.9,len,0);ctx.bezierCurveTo(len*.7,wid*.75,len*.25,wid*.9,0,0);ctx.fill();
+  ctx.strokeStyle='rgba(30,70,30,.45)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len*.92,0);ctx.stroke();ctx.restore();
+}
+
+/* ---------- tulip ---------- */
+function tulip(ctx,w,h,t){
+  const o=ease(clamp(t/2.4,0,1)), sway=reduce?0:Math.sin(t*1.1)*w*.012, cx=w/2+sway, cy=h*.46, L=w*.34;
+  stemAndLeaves(ctx,w,h,t,cy+L*.55,w*.04,sway*3);
+  leaf(ctx,w*.50,h*.86,-Math.PI*.78+Math.sin(t*.9)*.02,w*.30,w*.075);
+  leaf(ctx,w*.51,h*.80,-Math.PI*.22+Math.sin(t*.9+1)*.02,w*.30,w*.07);
+  ctx.save();ctx.translate(cx,cy+L*.5);
+  const spread=lerp(.10,.34,o)+(reduce?0:.025*Math.sin(t*1.4));
+  const cols=[[[200,50,100],[255,150,180],[255,226,236]],[[214,64,112],[255,160,190],[255,230,240]],[[236,86,134],[255,176,200],[255,236,244]]];
+  [[-1,0],[1,0],[0,1]].forEach(([s,front])=>{
+    ctx.save();ctx.rotate(s*spread);
+    const c=cols[front?2:(s<0?0:1)],Ls=L*(front?1.0:.96),Wd=L*(front?.62:.56);
+    petalPath(ctx,Ls,Wd,.12);
+    ctx.fillStyle=grad(ctx,0,0,0,-Ls,[[0,c[0]],[.55,c[1]],[1,c[2]]]);ctx.fill();
+    ctx.lineWidth=1.4;ctx.strokeStyle='rgba(120,20,60,.35)';ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-Wd*.1,-Ls*.2);ctx.quadraticCurveTo(-Wd*.35,-Ls*.55,-Wd*.12,-Ls*.9);ctx.stroke();
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+/* ---------- rose ---------- */
+function rose(ctx,w,h,t){
+  const R=w*.30, sway=reduce?0:Math.sin(t*1.0)*w*.01, cx=w/2+sway, cy=h*.44;
+  stemAndLeaves(ctx,w,h,t,cy+R*.5,w*.042,sway*3);
+  leaf(ctx,w*.505,h*.80,-Math.PI*.80+Math.sin(t*.9)*.02,w*.30,w*.08);
+  leaf(ctx,w*.51,h*.72,-Math.PI*.18+Math.sin(t*.9+1)*.02,w*.28,w*.075);
+  const rings=[{n:9,r:1,w:.60},{n:8,r:.86,w:.57},{n:7,r:.72,w:.53},{n:6,r:.58,w:.50},{n:5,r:.44,w:.47},{n:4,r:.30,w:.44}];
+  const glow=ctx.createRadialGradient(cx,cy,R*.3,cx,cy,R*1.7);glow.addColorStop(0,'rgba(255,90,130,.30)');glow.addColorStop(1,'rgba(255,90,130,0)');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+  ctx.save();ctx.translate(cx,cy);ctx.scale(1,.94);
+  rings.forEach((rg,k)=>{
+    const o=ease(clamp((t-.2-k*.28)/2.2,0,1)), L=R*rg.r*lerp(.45,1,o), Wd=L*lerp(.8,rg.w+.08,o), m=k/5;
+    const base=[lerp(220,140,m),lerp(40,10,m),lerp(76,44,m)];
+    for(let i=0;i<rg.n;i++){
+      ctx.save();ctx.rotate(TAU*i/rg.n+k*.62);ctx.translate(0,-R*rg.r*.12*o);ctx.rotate(Math.sin(i*2.3+k)*.05);
+      petalPath(ctx,L,Wd,.07);
+      ctx.fillStyle=grad(ctx,0,0,0,-L,[[0,base.map(v=>v*.35)],[.5,base],[1,base.map((v,q)=>Math.min(255,v+[34,60,62][q]))]]);ctx.fill();
+      ctx.lineWidth=1.2;ctx.strokeStyle='rgba(40,0,14,.45)';ctx.stroke();
+      ctx.strokeStyle='rgba(255,190,205,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-Wd*.5,-L*.98);ctx.quadraticCurveTo(0,-L*1.07,Wd*.5,-L*.98);ctx.stroke();
+      ctx.restore();
+    }
+  });
+  ctx.strokeStyle='rgba(50,0,16,.5)';ctx.lineWidth=1.4;ctx.lineCap='round';
+  for(let a=0;a<3;a++){ctx.beginPath();for(let q=0;q<=50;q++){const th=q/50*TAU*1.4,r=th*R*.028,x=Math.cos(th+a*2.1)*r,y=Math.sin(th+a*2.1)*r;q?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}
+  ctx.restore();
+}
+
+/* ---------- hibiscus ---------- */
+function hibPetal(ctx,L,W,wave,t){
+  ctx.beginPath();ctx.moveTo(0,0);
+  ctx.bezierCurveTo(-W*.5,-L*.15,-W*1.25,-L*.55,-W*1.0,-L*.88);
+  const n=5;
+  for(let i=0;i<n;i++){
+    const x0=-W*1.0+i*(2*W/n), x1=x0+(2*W/n);
+    const rise=Math.sin(Math.PI*(i+.5)/n), top=-L*(.90+.14*rise)+Math.sin(wave+i*1.7)*L*.015;
+    ctx.quadraticCurveTo((x0+x1)/2,top-L*.06,x1,-L*(.88+.04*Math.sin(Math.PI*(i+1)/n)));
+  }
+  ctx.bezierCurveTo(W*1.25,-L*.55,W*.5,-L*.15,0,0);ctx.closePath();
+}
+function hibiscus(ctx,w,h,t){
+  const R=w*.31, sway=reduce?0:Math.sin(t*1.05)*w*.01, cx=w/2+sway, cy=h*.47;
+  stemAndLeaves(ctx,w,h,t,cy+R*.2,w*.04,sway*3);
+  leaf(ctx,w*.505,h*.82,-Math.PI*.78+Math.sin(t*.9)*.02,w*.30,w*.085);
+  leaf(ctx,w*.51,h*.74,-Math.PI*.20+Math.sin(t*.9+1)*.02,w*.28,w*.08);
+  leaf(ctx,cx-R*.1,cy+R*.5,Math.PI*.62,w*.16,w*.05);
+  const o=ease(clamp(t/2.4,0,1));
+  const glow=ctx.createRadialGradient(cx,cy,R*.2,cx,cy,R*1.8);glow.addColorStop(0,'rgba(255,100,120,.32)');glow.addColorStop(1,'rgba(255,100,120,0)');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(-.1+(reduce?0:Math.sin(t*.6)*.03));
+  for(let i=0;i<5;i++){
+    ctx.save();ctx.rotate(TAU*i/5);
+    const L=R*lerp(.5,1.12,o), W=L*.42*lerp(.8,1,o);
+    hibPetal(ctx,L,W,t*1.4+i,t);
+    ctx.fillStyle=grad(ctx,0,0,0,-L,[[0,[120,8,36]],[.22,[196,22,60]],[.62,[255,70,98]],[1,[255,150,150]]]);ctx.fill();
+    ctx.lineWidth=1.3;ctx.strokeStyle='rgba(120,10,40,.45)';ctx.stroke();
+    ctx.strokeStyle='rgba(130,8,40,.35)';ctx.lineWidth=1.4;
+    for(let v=-2;v<=2;v++){ctx.beginPath();ctx.moveTo(0,-L*.08);ctx.quadraticCurveTo(v*W*.25,-L*.5,v*W*.45,-L*.84);ctx.stroke();}
+    ctx.restore();
+  }
+  const eye=ctx.createRadialGradient(0,0,0,0,0,R*.38);eye.addColorStop(0,'rgba(80,0,24,.95)');eye.addColorStop(.7,'rgba(130,8,40,.6)');eye.addColorStop(1,'rgba(130,8,40,0)');
+  ctx.fillStyle=eye;ctx.beginPath();ctx.arc(0,0,R*.4,0,TAU);ctx.fill();
+  const ex=R*.42*o, ey=-R*.62*o;
+  ctx.strokeStyle='#f6d9a0';ctx.lineWidth=R*.045;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(ex*.2,ey*.5,ex,ey);ctx.stroke();
+  ctx.fillStyle='#ffd24a';for(let i=0;i<14;i++){const f=.45+.5*(i/14),px=ex*f+Math.sin(i*5.1)*R*.05,py=ey*f+Math.cos(i*3.7)*R*.05;ctx.beginPath();ctx.arc(px,py,R*.028,0,TAU);ctx.fill();}
+  ctx.fillStyle='#e8284a';for(let i=0;i<5;i++){const a=TAU*i/5;ctx.beginPath();ctx.arc(ex+Math.cos(a)*R*.05,ey+Math.sin(a)*R*.05,R*.032,0,TAU);ctx.fill();}
+  ctx.restore();
+}
+
+const DRAW={tulip,rose,hibiscus};
+const canvases=[...document.querySelectorAll('canvas[data-flower]')].map(cv=>({cv,ctx:cv.getContext('2d'),fn:DRAW[cv.dataset.flower],sparks:[],t0:performance.now(),vis:true}));
+function fit(c){
+  const r=c.cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
+  c.w=Math.max(120,Math.round(r.width));c.h=Math.max(120,Math.round(r.height));
+  c.cv.width=c.w*d;c.cv.height=c.h*d;c.ctx.setTransform(d,0,0,d,0,0);
+}
+canvases.forEach(c=>{
+  fit(c);
+  c.cv.addEventListener('click',e=>{
+    const r=c.cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*c.w,y=(e.clientY-r.top)/r.height*c.h;
+    for(let i=0;i<26;i++){const a=Math.random()*TAU,s=40+Math.random()*120;c.sparks.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-30,l:0,life:.8+Math.random()*.7,r:2+Math.random()*3.5,h:Math.random()});}
+  });
+  new IntersectionObserver(es=>{c.vis=es[0].isIntersecting;}).observe(c.cv);
+});
+addEventListener('resize',()=>canvases.forEach(fit));
+let last=performance.now();
+function loop(now){
+  const dt=Math.min((now-last)/1000,.05);last=now;
+  canvases.forEach(c=>{
+    if(!c.vis&&!reduce)return;
+    const t=reduce?9:(now-c.t0)/1000,ctx=c.ctx;
+    ctx.clearRect(0,0,c.w,c.h);c.fn(ctx,c.w,c.h,t);
+    c.sparks=c.sparks.filter(s=>(s.l+=dt)<s.life);
+    c.sparks.forEach(s=>{s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=120*dt;const a=1-s.l/s.life;
+      ctx.globalAlpha=a;ctx.fillStyle=s.h<.5?'#ffd76a':'#ff8ab4';ctx.beginPath();ctx.arc(s.x,s.y,s.r*a+.5,0,TAU);ctx.fill();});
+    ctx.globalAlpha=1;
+  });
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
