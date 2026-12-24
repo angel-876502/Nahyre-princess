@@ -124,29 +124,29 @@
 
   /* ---- rose: six rings of cupped, curled petals (same petal count as before) ---- */
   function buildRose(o) {
-    const R = seeded(41), meshes = [], layers = [3, 4, 5, 5, 6, 6], phi0 = R() * TAU, loose = 0.45, SC = 0.66;
+    const R = seeded(41), meshes = [], layers = [3, 3, 4, 5, 5, 6, 6, 7, 7], phi0 = R() * TAU, loose = 0.45, SC = 0.66;
     const mat = { spec: 0.22, trans: 0.5 };
     layers.forEach((n, l) => {
-      const t = l / 5;
+      const t = l / 8;
       for (let p = 0; p < n; p++) {
         const phi = phi0 + TAU * p / n + l * 2.4 + (R() - 0.5) * 0.25, span = TAU / n * (1.32 + 0.15 * (1 - t));
-        const bl = 0.035 + 0.11 * t, Rc = 0.05 + 0.20 * t + 0.03 * R(), Ro = 0.10 + 0.36 * t * (0.6 + 0.4 * loose) + 0.04 * R();
+        const bl = 0.03 + 0.10 * t, Rc = 0.04 + 0.19 * t + 0.02 * R(), Ro = 0.07 + 0.30 * t * (0.6 + 0.4 * loose) + 0.03 * R();
         const Hc = 0.44 - 0.12 * t, Ho = 0.42 - 0.20 * t, drop = 0.11 * t, ph2 = R() * TAU, tone = 0.90 + 0.2 * R();
-        meshes.push(sheet(15, 13, (u, s, P) => {
+        meshes.push(sheet(21, 18, (u, s, P) => {
           const wd = Math.pow(Math.sin(Math.PI * (0.18 + 0.72 * s)), 0.55), ang = phi + u * span * 0.5 * wd, edge = 1 - 0.22 * u * u * s * s;
           const rhoC = bl + Rc * Math.pow(s, 0.9) + 0.02 * u * u * s, yC = Hc * s * edge;
-          const rhoO = bl + Ro * Math.pow(s, 1.15) + 0.10 * t * Math.pow(s, 4) + 0.03 * u * u * s + 0.02 * Math.sin(7 * u + ph2) * Math.pow(s, 3) * t;
+          const rhoO = bl + Ro * Math.pow(s, 1.15) + 0.10 * t * Math.pow(s, 4) + 0.015 * u * u * s + 0.007 * Math.sin(5 * u + ph2) * Math.pow(s, 3) * t;
           const yO = Ho * s * edge - drop * Math.pow(s, 3);
           const rho = lerp(rhoC, rhoO, o) * SC, y = lerp(yC, yO, o) * SC;
           P.x = rho * Math.cos(ang); P.y = y; P.z = rho * Math.sin(ang);
-          let c = mixc([92, 4, 26], [182, 20, 52], sstep(0, 0.55, s));
+          let c = mixc([150, 14, 44], [208, 32, 64], sstep(0, 0.5, s));
           c = mixc(c, [232, 66, 96], 0.55 * sstep(0.55, 1, s) * (0.4 + 0.6 * t));
           c = mixc(c, [250, 128, 150], 0.5 * sstep(0.84, 1, s) * (0.4 + 0.6 * t));       // thin, pale petal rim
           c = mixc(c, [240, 96, 124], 0.25 * sstep(0.7, 1, Math.abs(u)) * s);
           const vein = 1 - 0.14 * Math.pow(0.5 + 0.5 * Math.cos(u * 10 + ph2), 4);
-          const k = tone * vein * (0.62 + 0.38 * t);
+          const k = tone * vein * (0.80 + 0.20 * t);
           P.r = c[0] * k; P.g = c[1] * k; P.b = c[2] * k;
-          P.ao = (0.30 + 0.70 * sstep(0, 0.8, s)) * (0.5 + 0.5 * t);
+          P.ao = (0.50 + 0.50 * sstep(0, 0.8, s)) * (0.62 + 0.38 * t);
         }, mat));
       }
     });
