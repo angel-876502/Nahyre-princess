@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nahyre-princess</title>
-<meta name="claude:search" content="A pastel royal-themed web page for a princess named Nahyre: a gold crown above her name, and three glowing medallions each holding an animated flower - a tulip, a rose and a hibiscus - that sway and sparkle when tapped. Looks like a fairy-tale greeting card or digital love letter in pink and lavender.">
+<meta name="claude:search" content="A pastel royal-themed web page for a princess named Nahyre: a gold crown above her name, and a single animated bouquet of a tulip, a rose and a hibiscus tied with a pink ribbon in wrapping paper, which sways and sparkles when tapped. Looks like a fairy-tale greeting card or digital love letter in pink and lavender.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,500&family=Great+Vibes&family=Inter:wght@400;500&display=swap">
 <style>
@@ -27,14 +27,10 @@ h1{margin:6px 0 0;font:400 clamp(64px,16vw,150px)/1 "Great Vibes",cursive;backgr
 .rule{display:flex;align-items:center;justify-content:center;gap:14px;margin:26px auto 0;max-width:420px;color:var(--gold)}
 .rule::before,.rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
 .rule::after{transform:scaleX(-1)}
-.grid{display:grid;gap:34px;margin-top:40px;grid-template-columns:1fr}
-@media(min-width:820px){.grid{grid-template-columns:repeat(3,1fr);gap:28px}.grid figure:nth-child(2){margin-top:46px}}
-figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px}
-.medal{position:relative;width:min(300px,78vw);aspect-ratio:1;border-radius:50%;padding:9px;background:conic-gradient(from 20deg,#f3d58a,#c9973f,#fff1c2,#c9973f,#f3d58a);box-shadow:0 20px 50px -14px rgba(160,60,120,.45)}
-.medal::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:1px dashed rgba(201,151,63,.55)}
-.medal canvas{display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 38%,#fff 0,#ffeef6 55%,#f6dcf5 100%);cursor:pointer;touch-action:manipulation}
-figcaption{font:italic 500 24px "Playfair Display",Georgia,serif;color:var(--plum)}
-figcaption small{display:block;font:400 13px Inter,system-ui,sans-serif;font-style:normal;letter-spacing:.06em;color:#8b5d8c;margin-top:2px}
+.stage{margin-top:34px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.arch{position:relative;width:min(540px,94vw);aspect-ratio:1/1.1;padding:9px;border-radius:50% 50% 34px 34px/34% 34% 34px 34px;background:conic-gradient(from 20deg,#f3d58a,#c9973f,#fff1c2,#c9973f,#f3d58a);box-shadow:0 24px 60px -16px rgba(160,60,120,.5)}
+.arch canvas{display:block;width:100%;height:100%;border-radius:inherit;background:radial-gradient(circle at 50% 34%,#fff 0,#ffeef6 55%,#f6dcf5 100%);cursor:pointer;touch-action:manipulation}
+.cap{margin:0;font:italic 500 24px "Playfair Display",Georgia,serif;color:var(--plum)}
 .foot{margin-top:56px;font:italic 500 18px "Playfair Display",Georgia,serif;color:#8b5d8c}
 .foot b{color:var(--pink)}
 </style>
@@ -54,12 +50,11 @@ figcaption small{display:block;font:400 13px Inter,system-ui,sans-serif;font-sty
   <h1>Nahyre</h1>
   <p class="sub">princess</p>
   <div class="rule" aria-hidden="true">&#10048;</div>
-  <section class="grid" aria-label="Three flowers for Nahyre">
-    <figure><div class="medal"><canvas data-flower="tulip" aria-label="An animated pink tulip"></canvas></div><figcaption>Tulip<small>perfect love</small></figcaption></figure>
-    <figure><div class="medal"><canvas data-flower="rose" aria-label="An animated red rose"></canvas></div><figcaption>Rose<small>true love</small></figcaption></figure>
-    <figure><div class="medal"><canvas data-flower="hibiscus" aria-label="An animated hibiscus flower"></canvas></div><figcaption>Hibiscus<small>delicate beauty</small></figcaption></figure>
+  <section class="stage" aria-label="A bouquet of a tulip, a rose and a hibiscus for Nahyre">
+    <div class="arch"><canvas data-flower="bouquet" aria-label="An animated bouquet with a pink tulip, a red rose and a hibiscus tied with a pink ribbon"></canvas></div>
+    <p class="cap">Tulip &middot; Rose &middot; Hibiscus</p>
   </section>
-  <p class="foot">Tap a flower to make it sparkle <b>&#10084;</b></p>
+  <p class="foot">Tap the bouquet to make it sparkle <b>&#10084;</b></p>
 </main>
 <script>
 (function(){
@@ -92,12 +87,9 @@ function leaf(ctx,x,y,ang,len,wid){
   ctx.strokeStyle='rgba(30,70,30,.45)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(len*.92,0);ctx.stroke();ctx.restore();
 }
 
-/* ---------- tulip ---------- */
-function tulip(ctx,w,h,t){
-  const o=ease(clamp(t/2.4,0,1)), sway=reduce?0:Math.sin(t*1.1)*w*.012, cx=w/2+sway, cy=h*.46, L=w*.34;
-  stemAndLeaves(ctx,w,h,t,cy+L*.55,w*.04,sway*3);
-  leaf(ctx,w*.50,h*.86,-Math.PI*.78+Math.sin(t*.9)*.02,w*.30,w*.075);
-  leaf(ctx,w*.51,h*.80,-Math.PI*.22+Math.sin(t*.9+1)*.02,w*.30,w*.07);
+/* ---------- flower heads ---------- */
+function tulipHead(ctx,cx,cy,L,t){
+  const o=ease(clamp(t/2.4,0,1));
   ctx.save();ctx.translate(cx,cy+L*.5);
   const spread=lerp(.10,.34,o)+(reduce?0:.025*Math.sin(t*1.4));
   const cols=[[[200,50,100],[255,150,180],[255,226,236]],[[214,64,112],[255,160,190],[255,230,240]],[[236,86,134],[255,176,200],[255,236,244]]];
@@ -112,17 +104,10 @@ function tulip(ctx,w,h,t){
   });
   ctx.restore();
 }
-
-/* ---------- rose ---------- */
-function rose(ctx,w,h,t){
-  const R=w*.30, sway=reduce?0:Math.sin(t*1.0)*w*.01, cx=w/2+sway, cy=h*.44;
-  stemAndLeaves(ctx,w,h,t,cy+R*.5,w*.042,sway*3);
-  leaf(ctx,w*.505,h*.80,-Math.PI*.80+Math.sin(t*.9)*.02,w*.30,w*.08);
-  leaf(ctx,w*.51,h*.72,-Math.PI*.18+Math.sin(t*.9+1)*.02,w*.28,w*.075);
+function roseHead(ctx,cx,cy,R,t){
   const rings=[{n:9,r:1,w:.60},{n:8,r:.86,w:.57},{n:7,r:.72,w:.53},{n:6,r:.58,w:.50},{n:5,r:.44,w:.47},{n:4,r:.30,w:.44}];
-  const glow=ctx.createRadialGradient(cx,cy,R*.3,cx,cy,R*1.7);glow.addColorStop(0,'rgba(255,90,130,.30)');glow.addColorStop(1,'rgba(255,90,130,0)');
-  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
   ctx.save();ctx.translate(cx,cy);ctx.scale(1,.94);
+  ctx.shadowColor='rgba(60,0,20,.35)';ctx.shadowBlur=R*.12;ctx.shadowOffsetY=R*.05;
   rings.forEach((rg,k)=>{
     const o=ease(clamp((t-.2-k*.28)/2.2,0,1)), L=R*rg.r*lerp(.45,1,o), Wd=L*lerp(.8,rg.w+.08,o), m=k/5;
     const base=[lerp(220,140,m),lerp(40,10,m),lerp(76,44,m)];
@@ -130,18 +115,18 @@ function rose(ctx,w,h,t){
       ctx.save();ctx.rotate(TAU*i/rg.n+k*.62);ctx.translate(0,-R*rg.r*.12*o);ctx.rotate(Math.sin(i*2.3+k)*.05);
       petalPath(ctx,L,Wd,.07);
       ctx.fillStyle=grad(ctx,0,0,0,-L,[[0,base.map(v=>v*.35)],[.5,base],[1,base.map((v,q)=>Math.min(255,v+[34,60,62][q]))]]);ctx.fill();
+      ctx.shadowColor='transparent';
       ctx.lineWidth=1.2;ctx.strokeStyle='rgba(40,0,14,.45)';ctx.stroke();
       ctx.strokeStyle='rgba(255,190,205,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-Wd*.5,-L*.98);ctx.quadraticCurveTo(0,-L*1.07,Wd*.5,-L*.98);ctx.stroke();
       ctx.restore();
     }
   });
+  ctx.shadowColor='transparent';
   ctx.strokeStyle='rgba(50,0,16,.5)';ctx.lineWidth=1.4;ctx.lineCap='round';
   for(let a=0;a<3;a++){ctx.beginPath();for(let q=0;q<=50;q++){const th=q/50*TAU*1.4,r=th*R*.028,x=Math.cos(th+a*2.1)*r,y=Math.sin(th+a*2.1)*r;q?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}
   ctx.restore();
 }
-
-/* ---------- hibiscus ---------- */
-function hibPetal(ctx,L,W,wave,t){
+function hibPetal(ctx,L,W,wave){
   ctx.beginPath();ctx.moveTo(0,0);
   ctx.bezierCurveTo(-W*.5,-L*.15,-W*1.25,-L*.55,-W*1.0,-L*.88);
   const n=5;
@@ -152,20 +137,13 @@ function hibPetal(ctx,L,W,wave,t){
   }
   ctx.bezierCurveTo(W*1.25,-L*.55,W*.5,-L*.15,0,0);ctx.closePath();
 }
-function hibiscus(ctx,w,h,t){
-  const R=w*.31, sway=reduce?0:Math.sin(t*1.05)*w*.01, cx=w/2+sway, cy=h*.47;
-  stemAndLeaves(ctx,w,h,t,cy+R*.2,w*.04,sway*3);
-  leaf(ctx,w*.505,h*.82,-Math.PI*.78+Math.sin(t*.9)*.02,w*.30,w*.085);
-  leaf(ctx,w*.51,h*.74,-Math.PI*.20+Math.sin(t*.9+1)*.02,w*.28,w*.08);
-  leaf(ctx,cx-R*.1,cy+R*.5,Math.PI*.62,w*.16,w*.05);
+function hibHead(ctx,cx,cy,R,t){
   const o=ease(clamp(t/2.4,0,1));
-  const glow=ctx.createRadialGradient(cx,cy,R*.2,cx,cy,R*1.8);glow.addColorStop(0,'rgba(255,100,120,.32)');glow.addColorStop(1,'rgba(255,100,120,0)');
-  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
   ctx.save();ctx.translate(cx,cy);ctx.rotate(-.1+(reduce?0:Math.sin(t*.6)*.03));
   for(let i=0;i<5;i++){
     ctx.save();ctx.rotate(TAU*i/5);
     const L=R*lerp(.5,1.12,o), W=L*.42*lerp(.8,1,o);
-    hibPetal(ctx,L,W,t*1.4+i,t);
+    hibPetal(ctx,L,W,t*1.4+i);
     ctx.fillStyle=grad(ctx,0,0,0,-L,[[0,[120,8,36]],[.22,[196,22,60]],[.62,[255,70,98]],[1,[255,150,150]]]);ctx.fill();
     ctx.lineWidth=1.3;ctx.strokeStyle='rgba(120,10,40,.45)';ctx.stroke();
     ctx.strokeStyle='rgba(130,8,40,.35)';ctx.lineWidth=1.4;
@@ -180,8 +158,49 @@ function hibiscus(ctx,w,h,t){
   ctx.fillStyle='#e8284a';for(let i=0;i<5;i++){const a=TAU*i/5;ctx.beginPath();ctx.arc(ex+Math.cos(a)*R*.05,ey+Math.sin(a)*R*.05,R*.032,0,TAU);ctx.fill();}
   ctx.restore();
 }
+function stemTo(ctx,x0,y0,x1,y1,wd){
+  ctx.lineCap='round';ctx.strokeStyle=grad(ctx,0,y1,0,y0,[[0,[88,150,66]],[1,[32,78,34]]]);ctx.lineWidth=wd;
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.bezierCurveTo(x0+(x1-x0)*.1,y0-(y0-y1)*.4,x1,y1+(y0-y1)*.35,x1,y1);ctx.stroke();
+}
 
-const DRAW={tulip,rose,hibiscus};
+/* ---------- the bouquet ---------- */
+function bouquet(ctx,w,h,t){
+  const tie=[w*.5,h*.72], sw=(k,a)=>reduce?0:Math.sin(t*.9+k)*a;
+  const glow=ctx.createRadialGradient(w*.5,h*.36,w*.05,w*.5,h*.36,w*.62);glow.addColorStop(0,'rgba(255,120,160,.28)');glow.addColorStop(1,'rgba(255,120,160,0)');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+  [[-2.55,.34],[-2.15,.38],[-0.60,.38],[-0.95,.34],[-1.9,.3],[-1.25,.3]].forEach(([a,l],i)=>leaf(ctx,tie[0],tie[1],a+sw(i,.02),h*l,h*.05));
+  const heads=[
+    {kind:'tulip',x:w*.78,y:h*.31,s:w*.17,rot:.32,k:1},
+    {kind:'hib',x:w*.23,y:h*.34,s:w*.155,rot:-.30,k:2},
+    {kind:'rose',x:w*.50,y:h*.36,s:w*.15,rot:0,k:3}];
+  for(let i=0;i<16;i++){
+    const a=-Math.PI/2+(i-7.5)*.15, len=h*(.42+.07*Math.sin(i*2.1)), x=tie[0]+Math.cos(a)*len+sw(i,3), y=tie[1]+Math.sin(a)*len;
+    ctx.strokeStyle='rgba(80,130,70,.8)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(tie[0],tie[1]);ctx.quadraticCurveTo((tie[0]+x)/2,(tie[1]+y)/2+6,x,y);ctx.stroke();
+    ctx.fillStyle='#fff';for(let j=0;j<5;j++){ctx.beginPath();ctx.arc(x+Math.cos(j*1.3)*5,y+Math.sin(j*1.3)*5,2.6,0,TAU);ctx.fill();}
+  }
+  heads.forEach(hd=>{const bx=hd.x,by=hd.y+(hd.kind==='tulip'?hd.s*.5:hd.s*.45);stemTo(ctx,tie[0],tie[1],bx,by,w*.014);});
+  heads.forEach(hd=>{
+    ctx.save();ctx.translate(hd.x,hd.y);ctx.rotate(hd.rot+sw(hd.k,.025));ctx.translate(-hd.x,-hd.y);
+    if(hd.kind==='tulip')tulipHead(ctx,hd.x,hd.y,hd.s,t);else if(hd.kind==='rose')roseHead(ctx,hd.x,hd.y,hd.s,t);else hibHead(ctx,hd.x,hd.y,hd.s,t);
+    ctx.restore();
+  });
+  /* wrapping paper */
+  const paper=(pts,c0,c1)=>{ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++){const p=pts[i];p.length===4?ctx.quadraticCurveTo(p[0],p[1],p[2],p[3]):ctx.lineTo(p[0],p[1]);}ctx.closePath();
+    ctx.fillStyle=grad(ctx,0,h*.5,0,h,[[0,c0],[1,c1]]);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(201,151,63,.9)';ctx.stroke();};
+  paper([[w*.5,h*.985],[w*.10,h*.58],[w*.30,h*.54,w*.5,h*.62],[w*.70,h*.54,w*.90,h*.58]],[255,226,238],[240,184,214]);
+  paper([[w*.5,h*.985],[w*.26,h*.60],[w*.40,h*.575,w*.58,h*.66],[w*.72,h*.60,w*.74,h*.60]],[255,246,250],[250,208,228]);
+  ctx.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<22;i++){const f=(i*.37)%1,g=(i*.61)%1,x=w*(.2+.6*f),y=h*(.66+.28*g);if(Math.abs(x-w*.5)<(y-h*.6)*.62){ctx.beginPath();ctx.arc(x,y,2.6,0,TAU);ctx.fill();}}
+  /* ribbon bow */
+  const bx=tie[0],by=h*.74,pk=[[255,150,190],[216,70,128]];
+  const loop=s=>{ctx.save();ctx.translate(bx,by);ctx.scale(s,1);ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(w*.12,-h*.10,w*.20,-h*.01,w*.16,h*.045);ctx.bezierCurveTo(w*.12,h*.07,w*.05,h*.03,0,0);
+    ctx.fillStyle=grad(ctx,0,-h*.08,0,h*.06,[[0,pk[0]],[1,pk[1]]]);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(201,151,63,.95)';ctx.stroke();ctx.restore();};
+  const tail=(s,a)=>{ctx.save();ctx.translate(bx,by);ctx.scale(s,1);ctx.rotate(a);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w*.07,h*.16);ctx.lineTo(w*.035,h*.145);ctx.lineTo(w*.02,h*.175);ctx.lineTo(-w*.02,h*.02);ctx.closePath();
+    ctx.fillStyle=grad(ctx,0,0,0,h*.17,[[0,pk[0]],[1,pk[1]]]);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(201,151,63,.95)';ctx.stroke();ctx.restore();};
+  tail(1,.05);tail(-1,.05);loop(1);loop(-1);
+  ctx.fillStyle=grad(ctx,bx-12,by-12,bx+12,by+12,[[0,[255,241,194]],[1,[201,151,63]]]);ctx.beginPath();ctx.arc(bx,by,w*.032,0,TAU);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='rgba(168,120,32,.9)';ctx.stroke();
+}
+
+const DRAW={bouquet};
 const canvases=[...document.querySelectorAll('canvas[data-flower]')].map(cv=>({cv,ctx:cv.getContext('2d'),fn:DRAW[cv.dataset.flower],sparks:[],t0:performance.now(),vis:true}));
 function fit(c){
   const r=c.cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);
