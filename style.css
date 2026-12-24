@@ -1,0 +1,25 @@
+/* Nahyre-princess — page styles */
+:root{--plum:#4a1d4f;--gold:#c9973f;--gold2:#f3d58a;--pink:#ff7aa8}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;color:var(--plum);font-family:Inter,system-ui,sans-serif;background:linear-gradient(170deg,#fff0f5 0%,#ffe0ee 38%,#ecd9ff 100%);overflow-x:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+.stars i{position:absolute;width:var(--s);height:var(--s);background:radial-gradient(circle,#fff 0,rgba(255,255,255,0) 70%);border-radius:50%;opacity:0;animation:tw var(--d) var(--l) infinite}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.95;transform:scale(1)}}
+main{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:clamp(28px,6vw,64px) 20px 56px;text-align:center}
+.crown{width:clamp(110px,22vw,170px);height:auto;filter:drop-shadow(0 8px 14px rgba(201,151,63,.45));animation:float 4.5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+h1{margin:6px 0 0;font:400 clamp(64px,16vw,150px)/1 "Great Vibes",cursive;background:linear-gradient(180deg,#8d3f8f,#d24f87 70%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 10px rgba(210,79,135,.25))}
+.sub{font:italic 500 clamp(18px,3.6vw,30px)/1.2 "Playfair Display",Georgia,serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin:6px 0 0;padding-left:.32em}
+.rule{display:flex;align-items:center;justify-content:center;gap:14px;margin:26px auto 0;max-width:420px;color:var(--gold)}
+.rule::before,.rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
+.rule::after{transform:scaleX(-1)}
+.stage{margin-top:34px;display:flex;flex-direction:column;align-items:center;gap:18px}
+.arch{position:relative;width:min(540px,94vw);aspect-ratio:1/1.1;padding:9px;border-radius:50% 50% 34px 34px/34% 34% 34px 34px;background:conic-gradient(from 20deg,#f3d58a,#c9973f,#fff1c2,#c9973f,#f3d58a);box-shadow:0 24px 60px -16px rgba(160,60,120,.5)}
+.arch canvas{display:block;width:100%;height:100%;border-radius:inherit;background:radial-gradient(circle at 50% 34%,#fff 0,#ffeef6 55%,#f6dcf5 100%);cursor:pointer;touch-action:manipulation}
+.cap{margin:0;font:italic 500 24px "Playfair Display",Georgia,serif;color:var(--plum)}
+.foot{margin-top:56px;font:italic 500 18px "Playfair Display",Georgia,serif;color:#8b5d8c}
+.foot b{color:var(--pink)}
