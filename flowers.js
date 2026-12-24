@@ -141,6 +141,19 @@
       shade.addColorStop(1, 'rgba(120,10,60,.18)');
       ctx.fillStyle = shade; ctx.fillRect(-Wd * 1.3, -Ls * 1.1, Wd * 2.6, Ls * 1.2);
       ctx.restore();
+      const grain = seeded(p.k * 7 + Math.round(p.a * 50) + 3);                  // pigment speckle
+      ctx.save(); petalPath(ctx, Ls, Wd, 0.12); ctx.clip();
+      for (let g = 0; g < 46; g++) { ctx.fillStyle = `rgba(170,30,90,${0.05 + 0.06 * grain()})`; ctx.beginPath(); ctx.arc((grain() - 0.5) * Wd * 1.5, -Ls * (0.1 + 0.85 * grain()), Wd * 0.012 + grain() * Wd * 0.012, 0, TAU); ctx.fill(); }
+      ctx.restore();
+      ctx.save(); ctx.scale(0.955, 0.97); ctx.strokeStyle = 'rgba(255,255,255,.30)'; ctx.lineWidth = 1.1;   // lit inner rim
+      petalPath(ctx, Ls, Wd, 0.12); ctx.stroke(); ctx.restore();
+      if (p.k === 2) {                                                            // dew on the front petal
+        [[-0.18, 0.62, 0.05], [0.14, 0.44, 0.04], [0.02, 0.78, 0.035]].forEach(([dx, dy, ds]) => {
+          const rx = dx * Wd, ry = -dy * Ls, rr = ds * Wd * 1.6, g2 = ctx.createRadialGradient(rx - rr * 0.3, ry - rr * 0.35, 0, rx, ry, rr);
+          g2.addColorStop(0, 'rgba(255,255,255,.95)'); g2.addColorStop(0.6, 'rgba(255,225,236,.35)'); g2.addColorStop(1, 'rgba(140,20,80,.30)');
+          ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(rx, ry, rr, 0, TAU); ctx.fill();
+        });
+      }
       ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(120,20,60,.38)';
       petalPath(ctx, Ls, Wd, 0.12); ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2;   // glossy highlight
@@ -179,6 +192,11 @@
         ctx.save(); ctx.clip();
         ctx.strokeStyle = 'rgba(60,0,24,.13)'; ctx.lineWidth = 0.8;               // fine veins
         for (let v = -5; v <= 5; v++) { ctx.beginPath(); ctx.moveTo(0, -L * 0.05); ctx.quadraticCurveTo(v * Wd * 0.14, -L * 0.5, v * Wd * 0.2, -L * 0.95); ctx.stroke(); }
+        const tipT = ctx.createLinearGradient(0, -L, 0, -L * 0.8);                 // thin, translucent rim
+        tipT.addColorStop(0, 'rgba(255,200,215,.34)'); tipT.addColorStop(1, 'rgba(255,200,215,0)');
+        ctx.fillStyle = tipT; ctx.fillRect(-Wd * 1.3, -L * 1.2, Wd * 2.6, L * 0.4);
+        ctx.strokeStyle = 'rgba(40,0,16,.30)'; ctx.lineWidth = 1.6;                // crease where the petal folds
+        ctx.beginPath(); ctx.moveTo(-Wd * 0.55, -L * 0.2); ctx.quadraticCurveTo(0, -L * 0.28, Wd * 0.55, -L * 0.2); ctx.stroke();
         const sheen = ctx.createRadialGradient(-Wd * 0.15, -L * 0.8, 0, -Wd * 0.15, -L * 0.8, L * 0.35);   // satin sheen
         sheen.addColorStop(0, 'rgba(255,225,232,.30)'); sheen.addColorStop(1, 'rgba(255,225,232,0)');
         ctx.fillStyle = sheen; ctx.fillRect(-Wd * 1.3, -L * 1.2, Wd * 2.6, L * 1.3);
@@ -206,8 +224,8 @@
       ctx.stroke();
     }
     const rnd = seeded(11);                                                     // dew drops
-    for (let i = 0; i < 7; i++) {
-      const a = rnd() * TAU, d = R * (0.35 + 0.55 * rnd()), x = Math.cos(a) * d, y = Math.sin(a) * d, s = R * (0.035 + 0.03 * rnd());
+    for (let i = 0; i < 13; i++) {
+      const a = rnd() * TAU, d = R * (0.35 + 0.58 * rnd()), x = Math.cos(a) * d, y = Math.sin(a) * d, s = R * (0.035 + 0.03 * rnd());
       const g = ctx.createRadialGradient(x - s * 0.3, y - s * 0.35, 0, x, y, s);
       g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(0.55, 'rgba(255,215,228,.35)'); g.addColorStop(1, 'rgba(120,10,50,.28)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s, 0, TAU); ctx.fill();
@@ -261,6 +279,8 @@
       const silk = ctx.createLinearGradient(-W, 0, W, 0);                       // silky sheen across the petal
       silk.addColorStop(0, 'rgba(255,255,255,0)'); silk.addColorStop(0.35, 'rgba(255,230,230,.20)'); silk.addColorStop(0.55, 'rgba(255,255,255,0)'); silk.addColorStop(1, 'rgba(90,0,30,.14)');
       ctx.fillStyle = silk; ctx.fillRect(-W * 1.3, -L * 1.2, W * 2.6, L * 1.3);
+      ctx.strokeStyle = 'rgba(90,0,30,.26)'; ctx.lineWidth = 1.1;                 // dark streaks radiating from the eye
+      for (let v = -6; v <= 6; v++) { ctx.beginPath(); ctx.moveTo(v * W * 0.012, -L * 0.04); ctx.lineTo(v * W * 0.07, -L * (0.3 + 0.12 * Math.abs(Math.sin(v * 2.1)))); ctx.stroke(); }
       ctx.fillStyle = 'rgba(255,212,74,.75)';                                    // pollen dust that fell on the petals
       for (let s = 0; s < 10; s++) { ctx.beginPath(); ctx.arc((rnd() - 0.5) * W * 0.9, -L * (0.15 + 0.35 * rnd()), R * 0.01, 0, TAU); ctx.fill(); }
       ctx.fillStyle = 'rgba(100,4,34,.45)';                                    // speckles near the center
@@ -268,6 +288,12 @@
       ctx.restore();
       ctx.lineWidth = 1.3; ctx.strokeStyle = 'rgba(120,10,40,.45)';
       hibPetal(ctx, L, W, t * 1.4 + i); ctx.stroke();
+      for (let d = 0; d < 2; d++) {                                              // dew drops
+        const rx = (rnd() - 0.5) * W * 1.1, ry = -L * (0.45 + 0.35 * rnd()), rr = R * (0.026 + 0.014 * rnd());
+        const g2 = ctx.createRadialGradient(rx - rr * 0.3, ry - rr * 0.35, 0, rx, ry, rr);
+        g2.addColorStop(0, 'rgba(255,255,255,.95)'); g2.addColorStop(0.6, 'rgba(255,215,220,.35)'); g2.addColorStop(1, 'rgba(120,0,30,.32)');
+        ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(rx, ry, rr, 0, TAU); ctx.fill();
+      }
       ctx.restore();
     }
     ctx.fillStyle = 'rgba(100,4,34,.55)';                                      // star-shaped eye
@@ -308,12 +334,16 @@
       ctx.beginPath(); ctx.moveTo(len * f, 0); ctx.lineTo(len * (f + 0.14), -e); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(len * f, 0); ctx.lineTo(len * (f + 0.14), e * 0.85); ctx.stroke();
     }
+    ctx.save(); ctx.setLineDash([2.2, 2.6]); ctx.strokeStyle = 'rgba(20,60,24,.55)'; ctx.lineWidth = 1.8;   // serrated edge
+    ctx.beginPath(); ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(len * 0.25, -wid, len * 0.7, -wid * 0.9, len, 0);
+    ctx.bezierCurveTo(len * 0.7, wid * 0.75, len * 0.25, wid * 0.9, 0, 0); ctx.stroke(); ctx.restore();
     ctx.strokeStyle = 'rgba(30,70,30,.6)'; ctx.lineWidth = 1.6;                // mid rib
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len * 0.94, 0); ctx.stroke();
     ctx.restore();
   }
 
-  function stemTo(ctx, x0, y0, x1, y1, wd) {
+  function stemTo(ctx, x0, y0, x1, y1, wd, thorns) {
     ctx.lineCap = 'round';
     ctx.strokeStyle = grad(ctx, 0, y1, 0, y0, [[0, [88, 150, 66]], [1, [32, 78, 34]]]);
     ctx.lineWidth = wd;
@@ -321,6 +351,15 @@
     ctx.moveTo(x0, y0);
     ctx.bezierCurveTo(x0 + (x1 - x0) * 0.1, y0 - (y0 - y1) * 0.4, x1, y1 + (y0 - y1) * 0.35, x1, y1);
     ctx.stroke();
+    if (thorns) {                                                              // little thorns on the rose stem
+      const cx1 = x0 + (x1 - x0) * 0.1, cy1 = y0 - (y0 - y1) * 0.4, cx2 = x1, cy2 = y1 + (y0 - y1) * 0.35;
+      [0.25, 0.42, 0.6].forEach((u, i) => {
+        const m = 1 - u, bx = m * m * m * x0 + 3 * m * m * u * cx1 + 3 * m * u * u * cx2 + u * u * u * x1;
+        const by = m * m * m * y0 + 3 * m * m * u * cy1 + 3 * m * u * u * cy2 + u * u * u * y1, sd = i % 2 ? 1 : -1;
+        ctx.fillStyle = 'rgb(120,60,50)'; ctx.beginPath();
+        ctx.moveTo(bx, by - 4); ctx.lineTo(bx + sd * 9, by - 9); ctx.lineTo(bx, by + 2); ctx.closePath(); ctx.fill();
+      });
+    }
   }
 
   function wrappingPaper(ctx, w, h) {
@@ -408,11 +447,11 @@
 
     // the three flowers: drawn tulip, hibiscus, then the rose on top
     const heads = [
-      { kind: 'tulip', x: w * 0.78, y: h * 0.31, s: w * 0.17, rot: 0.32, k: 1 },
-      { kind: 'hib', x: w * 0.23, y: h * 0.34, s: w * 0.155, rot: -0.30, k: 2 },
-      { kind: 'rose', x: w * 0.50, y: h * 0.36, s: w * 0.15, rot: 0, k: 3 }
+      { kind: 'tulip', x: w * 0.775, y: h * 0.30, s: w * 0.19, rot: 0.32, k: 1 },
+      { kind: 'hib', x: w * 0.225, y: h * 0.33, s: w * 0.175, rot: -0.30, k: 2 },
+      { kind: 'rose', x: w * 0.50, y: h * 0.355, s: w * 0.165, rot: 0, k: 3 }
     ];
-    heads.forEach(hd => stemTo(ctx, tie[0], tie[1], hd.x, hd.y + (hd.kind === 'tulip' ? hd.s * 0.5 : hd.s * 0.45), w * 0.014));
+    heads.forEach(hd => stemTo(ctx, tie[0], tie[1], hd.x, hd.y + (hd.kind === 'tulip' ? hd.s * 0.5 : hd.s * 0.45), w * 0.014, hd.kind === 'rose'));
     heads.forEach(hd => {
       ctx.save();
       ctx.translate(hd.x, hd.y); ctx.rotate(hd.rot + sway(hd.k, 0.025)); ctx.translate(-hd.x, -hd.y);
@@ -443,7 +482,7 @@
   }));
 
   function fit(c) {
-    const r = c.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    const r = c.cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 3);
     c.w = Math.max(120, Math.round(r.width)); c.h = Math.max(120, Math.round(r.height));
     c.cv.width = c.w * d; c.cv.height = c.h * d;
     c.ctx.setTransform(d, 0, 0, d, 0, 0);
