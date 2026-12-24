@@ -53,6 +53,21 @@
     ctx.closePath();
   }
 
+  // petal outline with a softly rippled rim (used by the rose)
+  function ruffledPetal(ctx, L, W, seed) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-W * 0.9, -L * 0.1, -W * 1.15, -L * 0.75, -W * 0.62, -L * 0.96);
+    const n = 6;
+    for (let i = 0; i < n; i++) {
+      const x0 = -W * 0.62 + i * (1.24 * W / n), x1 = x0 + 1.24 * W / n;
+      const lift = Math.sin(Math.PI * (i + 0.5) / n), wob = Math.sin(seed * 3 + i * 1.9) * L * 0.012;
+      ctx.quadraticCurveTo((x0 + x1) / 2, -L * (0.99 + 0.07 * lift) + wob, x1, -L * (0.96 + 0.01 * Math.sin(i + seed)));
+    }
+    ctx.bezierCurveTo(W * 1.15, -L * 0.75, W * 0.9, -L * 0.1, 0, 0);
+    ctx.closePath();
+  }
+
   function heart(ctx, x, y, s) {
     ctx.beginPath();
     ctx.moveTo(x, y + s * 0.35);
@@ -82,6 +97,13 @@
     // tiny green cup where the petals meet the stem
     ctx.fillStyle = 'rgb(86,140,66)';
     ctx.beginPath(); ctx.ellipse(0, L * 0.02, L * 0.18, L * 0.08, 0, 0, TAU); ctx.fill();
+    for (let i = 0; i < 6; i++) {            // stamens peeking out between the petals
+      const a = (i - 2.5) * 0.14 * (0.6 + open), len = L * (0.50 + 0.04 * (i % 2));
+      ctx.strokeStyle = 'rgb(232,222,150)'; ctx.lineWidth = L * 0.025; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.sin(a) * len, -Math.cos(a) * len); ctx.stroke();
+      ctx.fillStyle = 'rgb(72,34,66)'; ctx.beginPath();
+      ctx.ellipse(Math.sin(a) * len, -Math.cos(a) * len, L * 0.03, L * 0.06, a, 0, TAU); ctx.fill();
+    }
     petals.forEach(p => {
       ctx.save();
       ctx.rotate(p.a);
@@ -99,6 +121,19 @@
         ctx.quadraticCurveTo(k * Wd * 0.34, -Ls * 0.5, k * Wd * 0.14, -Ls * 0.97);
         ctx.stroke();
       }
+      for (let k = -10; k <= 10; k++) {         // fine fibrous veins
+        ctx.strokeStyle = `rgba(150,30,90,${0.07 + 0.05 * ((k + 10) % 3)})`; ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(k * Wd * 0.05, -Ls * 0.02);
+        ctx.quadraticCurveTo(k * Wd * 0.13, -Ls * 0.5, k * Wd * 0.055, -Ls * 0.98); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(150,20,80,.20)'; ctx.lineWidth = Wd * 0.16;   // soft inner glow along the rim
+      petalPath(ctx, Ls, Wd, 0.12); ctx.stroke();
+      const tipGlow = ctx.createLinearGradient(0, -Ls, 0, -Ls * 0.62);        // translucent tip
+      tipGlow.addColorStop(0, 'rgba(255,255,255,.38)'); tipGlow.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = tipGlow; ctx.fillRect(-Wd * 1.3, -Ls * 1.1, Wd * 2.6, Ls * 0.5);
+      const baseShade = ctx.createLinearGradient(0, 0, 0, -Ls * 0.3);          // shadow where petals meet
+      baseShade.addColorStop(0, 'rgba(90,10,50,.35)'); baseShade.addColorStop(1, 'rgba(90,10,50,0)');
+      ctx.fillStyle = baseShade; ctx.fillRect(-Wd * 1.3, -Ls * 0.32, Wd * 2.6, Ls * 0.34);
       const shade = ctx.createLinearGradient(-Wd, 0, Wd, 0);   // soft shading on the sides
       shade.addColorStop(0, 'rgba(120,10,60,.22)');
       shade.addColorStop(0.35, 'rgba(120,10,60,0)');
@@ -135,10 +170,22 @@
         ctx.rotate(TAU * i / rg.n + k * 0.62);
         ctx.translate(0, -R * rg.r * 0.12 * o);
         ctx.rotate(Math.sin(i * 2.3 + k) * 0.05);
-        petalPath(ctx, L, Wd, 0.07);
-        ctx.fillStyle = grad(ctx, 0, 0, 0, -L, [[0, base.map(v => v * 0.35)], [0.5, base], [1, base.map((v, q) => Math.min(255, v + [34, 60, 62][q]))]]);
+        const tone = 0.92 + 0.16 * seeded(k * 31 + i)();                       // every petal a little different
+        const pc = base.map(v => v * tone);
+        ruffledPetal(ctx, L, Wd, i + k);
+        ctx.fillStyle = grad(ctx, 0, 0, 0, -L, [[0, pc.map(v => v * 0.35)], [0.5, pc], [1, pc.map((v, q) => Math.min(255, v + [34, 60, 62][q]))]]);
         ctx.fill();
         ctx.shadowColor = 'transparent';
+        ctx.save(); ctx.clip();
+        ctx.strokeStyle = 'rgba(60,0,24,.13)'; ctx.lineWidth = 0.8;               // fine veins
+        for (let v = -5; v <= 5; v++) { ctx.beginPath(); ctx.moveTo(0, -L * 0.05); ctx.quadraticCurveTo(v * Wd * 0.14, -L * 0.5, v * Wd * 0.2, -L * 0.95); ctx.stroke(); }
+        const sheen = ctx.createRadialGradient(-Wd * 0.15, -L * 0.8, 0, -Wd * 0.15, -L * 0.8, L * 0.35);   // satin sheen
+        sheen.addColorStop(0, 'rgba(255,225,232,.30)'); sheen.addColorStop(1, 'rgba(255,225,232,0)');
+        ctx.fillStyle = sheen; ctx.fillRect(-Wd * 1.3, -L * 1.2, Wd * 2.6, L * 1.3);
+        const under = ctx.createLinearGradient(0, -L * 0.7, 0, -L * 0.3);          // shadow cast by the ring above
+        under.addColorStop(0, 'rgba(40,0,16,0)'); under.addColorStop(1, 'rgba(40,0,16,.20)');
+        ctx.fillStyle = under; ctx.fillRect(-Wd * 1.3, -L * 0.72, Wd * 2.6, L * 0.5);
+        ctx.restore();
         ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(40,0,14,.45)'; ctx.stroke();
         ctx.strokeStyle = 'rgba(255,190,205,.45)'; ctx.lineWidth = 2;        // curled lip of the petal
         ctx.beginPath(); ctx.moveTo(-Wd * 0.5, -L * 0.98); ctx.quadraticCurveTo(0, -L * 1.07, Wd * 0.5, -L * 0.98); ctx.stroke();
@@ -200,11 +247,22 @@
       ctx.clip();
       ctx.strokeStyle = 'rgba(255,205,205,.45)'; ctx.lineWidth = R * 0.05;   // light on the ruffled rim
       hibPetal(ctx, L, W, t * 1.4 + i); ctx.stroke();
-      ctx.strokeStyle = 'rgba(130,8,40,.32)'; ctx.lineWidth = 1.3;            // veins
-      for (let v = -3; v <= 3; v++) {
+      for (let v = -8; v <= 8; v++) {                                          // many fine veins
+        ctx.strokeStyle = `rgba(130,8,40,${v % 2 ? 0.20 : 0.36})`; ctx.lineWidth = v % 2 ? 0.8 : 1.4;
         ctx.beginPath(); ctx.moveTo(0, -L * 0.08);
-        ctx.quadraticCurveTo(v * W * 0.2, -L * 0.5, v * W * 0.36, -L * 0.86); ctx.stroke();
+        ctx.quadraticCurveTo(v * W * 0.11, -L * 0.5, v * W * 0.2, -L * 0.88); ctx.stroke();
       }
+      ctx.strokeStyle = 'rgba(120,6,36,.16)'; ctx.lineWidth = 1;                // crinkled, silky ripples
+      for (const hh of [0.38, 0.52, 0.66, 0.78]) {
+        ctx.beginPath();
+        for (let q = -10; q <= 10; q++) { const x = q * W * 0.09, y = -L * hh + Math.sin(q * 1.3 + i) * L * 0.012; q === -10 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+      const silk = ctx.createLinearGradient(-W, 0, W, 0);                       // silky sheen across the petal
+      silk.addColorStop(0, 'rgba(255,255,255,0)'); silk.addColorStop(0.35, 'rgba(255,230,230,.20)'); silk.addColorStop(0.55, 'rgba(255,255,255,0)'); silk.addColorStop(1, 'rgba(90,0,30,.14)');
+      ctx.fillStyle = silk; ctx.fillRect(-W * 1.3, -L * 1.2, W * 2.6, L * 1.3);
+      ctx.fillStyle = 'rgba(255,212,74,.75)';                                    // pollen dust that fell on the petals
+      for (let s = 0; s < 10; s++) { ctx.beginPath(); ctx.arc((rnd() - 0.5) * W * 0.9, -L * (0.15 + 0.35 * rnd()), R * 0.01, 0, TAU); ctx.fill(); }
       ctx.fillStyle = 'rgba(100,4,34,.45)';                                    // speckles near the center
       for (let s = 0; s < 8; s++) { ctx.beginPath(); ctx.arc((rnd() - 0.5) * W * 0.7, -L * (0.12 + 0.2 * rnd()), R * 0.012, 0, TAU); ctx.fill(); }
       ctx.restore();
