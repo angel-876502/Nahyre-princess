@@ -12,7 +12,7 @@ body{min-height:100vh;color:var(--plum);font-family:Inter,system-ui,sans-serif;b
 main{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:clamp(28px,6vw,64px) 20px 56px;text-align:center}
 .crown{width:clamp(110px,22vw,170px);height:auto;filter:drop-shadow(0 8px 14px rgba(201,151,63,.45));animation:float 4.5s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-6px)}}
-h1{margin:6px 0 0;font:400 clamp(64px,16vw,150px)/1 "Great Vibes",cursive;background:linear-gradient(180deg,#8d3f8f,#d24f87 70%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 10px rgba(210,79,135,.25))}
+h1{margin:0;padding:0 .12em .06em;font:400 clamp(64px,16vw,150px)/1.25 "Great Vibes",cursive;background:linear-gradient(180deg,#8d3f8f,#d24f87 70%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 10px rgba(210,79,135,.25))}
 .sub{font:italic 500 clamp(18px,3.6vw,30px)/1.2 "Playfair Display",Georgia,serif;letter-spacing:.32em;text-transform:uppercase;color:var(--gold);margin:6px 0 0;padding-left:.32em}
 .rule{display:flex;align-items:center;justify-content:center;gap:14px;margin:26px auto 0;max-width:420px;color:var(--gold)}
 .rule::before,.rule::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold))}
